@@ -73,7 +73,10 @@ gh release create v1.0.1 `
 > MTP, мониторинг, API Monitor, профили и авто-рекомендации по железу.
 
 Topics: `polystrata`, `llm`, `qwen4`, `local-ai`, `windows`, `linux`, `cuda`, `hip`,
-`launcher`, `russian`.
+`launcher`, `russian`, `gguf`, `basinkv`.
+
+Social preview (обложка ссылки): GitHub → Settings → Social preview → загрузить
+`docs/social-preview.png` (1280×640). Через git/API это поле не задаётся.
 
 ## 6. Перед публикацией
 

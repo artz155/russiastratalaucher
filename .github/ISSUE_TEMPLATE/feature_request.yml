@@ -1,6 +1,7 @@
 name: Идея
 description: Предложить функцию или улучшение
 title: "[Feature]: "
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:

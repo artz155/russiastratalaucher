@@ -1,6 +1,7 @@
 name: Ошибка
 description: Сообщить о баге в PolyStrata Launcher
 title: "[Bug]: "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
