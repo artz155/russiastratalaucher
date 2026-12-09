@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "generated_by": "PolyStrata Launcher hardware advisor",
+  "source": "docs/INSTALL.md, docs/models/qwen4.md, docs/BASINKV.md (PolyStrata 0.2.20-poly.12)",
+  "defaults": {
+    "EngineDir": "C:\\polystrat\\stable\\PolyStrata-0.2.20-poly.12\\terminal",
+    "Context": 524288,
+    "Threads": 0,
+    "PleMode": "direct",
+    "KvQuant": "fp16",
+    "BasinEnabled": false,
+    "BasinResident": 2048,
+    "BasinCap": 8,
+    "BasinIndex": "quest",
+    "BasinKvQuant": "int8",
+    "ColdLut": false,
+    "ColdQ2Lut": false,
+    "RamExpertsAuto": true,
+    "RamExpertsMib": -1,
+    "VramPool": false,
+    "VramReserveMib": 0,
+    "RamReserveMib": 0,
+    "Mtp": true,
+    "Window": 8,
+    "PromptBatch": 1024,
+    "Parallel": 1,
+    "Port": 8080,
+    "ApiMonitor": true
+  },
+  "rules": [
+    {
+      "id": "nvidia-8gb-ram16-24",
+      "when": { "gpu": "nvidia", "vram_gb_min": 7, "vram_gb_max": 10, "ram_gb_min": 16, "ram_gb_max": 24, "arch": "qwen4" },
+      "model": { "preferred": "UD-IQ2_XS", "acceptable": ["UD-Q2_K_XL"], "ram_floor_gb": 16 },
+      "settings": {
+        "Context": 32768,
+        "KvQuant": "q8_0",
+        "PleMode": "direct",
+        "RamExpertsAuto": true,
+        "VramPool": true,
+        "VramReserveMib": 512,
+        "PromptBatch": 512,
+        "Parallel": 1,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": false,
+        "ColdQ2Lut": false
+      },
+      "extra_args": ["--tail-skip", "4", "--defer-rank", "4"],
+      "expect_tok_s": "50-68",
+      "notes": [
+        "8 ГБ VRAM работает, но медленно; 12 ГБ+ рекомендуется.",
+        "Для 128K включить BasinKV; для 256K — BasinKV + sphere + wht_int4."
+      ]
+    },
+    {
+      "id": "nvidia-8gb-ram32-qwen4",
+      "when": { "gpu": "nvidia", "vram_gb_min": 7, "vram_gb_max": 10, "ram_gb_min": 30, "ram_gb_max": 40, "arch": "qwen4" },
+      "model": { "preferred": "UD-IQ2_XS", "acceptable": ["UD-Q4_K_M", "UD-Q4_K_XL"], "ram_floor_gb": 16 },
+      "settings": {
+        "Context": 32768,
+        "KvQuant": "q8_0",
+        "PleMode": "direct",
+        "RamExpertsAuto": true,
+        "VramPool": true,
+        "VramReserveMib": 512,
+        "PromptBatch": 512,
+        "Parallel": 1,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": false,
+        "ColdQ2Lut": true
+      },
+      "extra_args": ["--tail-skip", "4", "--defer-rank", "4"],
+      "expect_tok_s": "60-85 (UD-IQ2_XS), 14-68 (UD-Q4)",
+      "notes": [
+        "Это профиль текущего ПК: RTX 4060 8 ГБ, i5-12400F, 32 ГБ.",
+        "На 32 ГБ с PLE-шардом 11.52 ГБ не включать --cold-lut и --lock-experts.",
+        "512K контекст без тюнинга даёт 14-20 ток/с; для длинного контекста использовать BasinKV."
+      ]
+    },
+    {
+      "id": "nvidia-8gb-ram96-qwen4",
+      "when": { "gpu": "nvidia", "vram_gb_min": 7, "vram_gb_max": 10, "ram_gb_min": 90, "ram_gb_max": 256, "arch": "qwen4" },
+      "model": { "preferred": "UD-Q6_K_XL", "acceptable": ["UD-Q4_K_M", "UD-Q8_K_XL"], "ram_floor_gb": 40 },
+      "settings": {
+        "Context": 131072,
+        "KvQuant": "q8_0",
+        "PleMode": "ram",
+        "RamExpertsAuto": false,
+        "RamExpertsMib": -1,
+        "VramPool": true,
+        "VramReserveMib": 512,
+        "PromptBatch": 1024,
+        "Parallel": 1,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": true,
+        "ColdQ2Lut": false
+      },
+      "extra_args": ["--tail-skip", "4", "--defer-rank", "4"],
+      "expect_tok_s": "20-40",
+      "notes": [
+        "После апгрейда до 96 ГБ PLE можно держать в RAM: промпты быстрее, чем --ple-direct на PCIe 3.0.",
+        "Все эксперты в RAM (-1); VRAM всё ещё 8 ГБ, поэтому KV q8_0/nvfp4.",
+        "Можно перейти на UD-Q6_K_XL (RAM floor 40) или UD-Q8_K_XL (48)."
+      ]
+    },
+    {
+      "id": "nvidia-12-16gb-ram32-64",
+      "when": { "gpu": "nvidia", "vram_gb_min": 11, "vram_gb_max": 17, "ram_gb_min": 30, "ram_gb_max": 64, "arch": "qwen4" },
+      "model": { "preferred": "UD-Q4_K_XL", "acceptable": ["UD-Q4_K_M", "UD-IQ4_XS"], "ram_floor_gb": 32 },
+      "settings": {
+        "Context": 131072,
+        "KvQuant": "q8_0",
+        "PleMode": "direct",
+        "RamExpertsAuto": true,
+        "VramPool": true,
+        "VramReserveMib": 1024,
+        "PromptBatch": 1024,
+        "Parallel": 2,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": false,
+        "ColdQ2Lut": false
+      },
+      "extra_args": [],
+      "expect_tok_s": "40-90",
+      "notes": ["256K — только с BasinKV; 2 параллельных запроса умножают KV."]
+    },
+    {
+      "id": "nvidia-16-24gb-ram64",
+      "when": { "gpu": "nvidia", "vram_gb_min": 15, "vram_gb_max": 25, "ram_gb_min": 60, "ram_gb_max": 96, "arch": "qwen4" },
+      "model": { "preferred": "UD-Q4_K_XL", "acceptable": ["UD-Q6_K_XL"], "ram_floor_gb": 32 },
+      "settings": {
+        "Context": 262144,
+        "KvQuant": "q8_0",
+        "PleMode": "ram",
+        "RamExpertsAuto": true,
+        "VramPool": false,
+        "VramReserveMib": 2048,
+        "PromptBatch": 2048,
+        "Parallel": 4,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": false,
+        "ColdQ2Lut": false
+      },
+      "extra_args": [],
+      "expect_tok_s": "80-150",
+      "notes": ["512K — с BasinKV или kv q8_0/nvfp4; RAM 64 ГБ позволяет PLE в RAM."]
+    },
+    {
+      "id": "nvidia-24-48gb-ram64-128",
+      "when": { "gpu": "nvidia", "vram_gb_min": 23, "vram_gb_max": 48, "ram_gb_min": 60, "ram_gb_max": 256, "arch": "qwen4" },
+      "model": { "preferred": "UD-Q6_K_XL", "acceptable": ["UD-Q8_K_XL", "UD-Q4_K_XL"], "ram_floor_gb": 40 },
+      "settings": {
+        "Context": 524288,
+        "KvQuant": "fp16",
+        "PleMode": "ram",
+        "RamExpertsAuto": true,
+        "VramPool": false,
+        "VramReserveMib": 2048,
+        "PromptBatch": 2048,
+        "Parallel": 4,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": false,
+        "ColdQ2Lut": false
+      },
+      "extra_args": [],
+      "expect_tok_s": "200-300",
+      "notes": ["На 24 ГБ 512K лучше с --kv q8_0; на 48 ГБ можно fp16."]
+    },
+    {
+      "id": "amd-16gb-ram32-64",
+      "when": { "gpu": "amd", "vram_gb_min": 11, "vram_gb_max": 20, "ram_gb_min": 30, "ram_gb_max": 64, "arch": "qwen4" },
+      "model": { "preferred": "UD-IQ4_XS", "acceptable": ["UD-Q4_K_XL", "UD-IQ2_XS"], "ram_floor_gb": 24 },
+      "settings": {
+        "Context": 131072,
+        "KvQuant": "fp16",
+        "PleMode": "direct",
+        "RamExpertsAuto": true,
+        "VramPool": false,
+        "VramReserveMib": 1024,
+        "PromptBatch": 1024,
+        "Parallel": 1,
+        "Mtp": true,
+        "Window": 8,
+        "ColdLut": false,
+        "ColdQ2Lut": false
+      },
+      "extra_args": [],
+      "expect_tok_s": "60-110",
+      "notes": [
+        "AMD на Windows — готовый HIP-движок, нужен актуальный Adrenalin.",
+        "AMD на Linux — amdgpu в ядре, ROCm не нужен.",
+        "BasinKV на HIP скомпилирован; на 256K использовать sphere + wht_int4."
+      ]
+    }
+  ]
+}

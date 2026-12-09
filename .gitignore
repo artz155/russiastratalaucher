@@ -1,0 +1,20 @@
+# Build / runtime artifacts
+PolyStrata.exe
+dist/
+assets/
+*.pdb
+*.user
+.vs/
+
+# Personal configuration and data
+config/
+profiles/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+.DS_Store

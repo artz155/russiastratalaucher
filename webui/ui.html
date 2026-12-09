@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyStrata — веб-лаунчер</title>
+<style>
+:root{
+  --bg:#0d0f13; --surface:#151920; --surface2:#1c222b; --input:#10141a;
+  --border:#28303c; --border2:#1f2630; --text:#e8ecf2; --muted:#8a94a6;
+  --accent:#4f8cff; --accent2:#68a0ff; --green:#3dd68c; --red:#f06a6a;
+  --yellow:#f2c94c; --purple:#a78bfa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:14px/1.45 "Segoe UI",Roboto,Arial,sans-serif}
+body{display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:12px 22px;background:var(--surface);
+  border-bottom:1px solid var(--border2);flex-wrap:wrap}
+.logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4f8cff,#7c5cf6);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff}
+.brand h1{font-size:19px;margin:0;line-height:1.1}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.status{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;
+  background:var(--surface2);color:var(--muted);font-size:13px;white-space:nowrap}
+.status .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status.ok{background:#143d2e;color:var(--green)} .status.ok .dot{background:var(--green)}
+.status.warn{background:#3d3414;color:var(--yellow)} .status.warn .dot{background:var(--yellow)}
+.status.err{background:#3d1c1e;color:var(--red)} .status.err .dot{background:var(--red)}
+button{font:inherit;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  border-radius:9px;padding:8px 14px;cursor:pointer;transition:.15s}
+button:hover{border-color:#3a4556;background:#242c38}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent2)}
+button.danger{color:var(--red);border-color:#4c2226}
+nav{display:flex;gap:6px;padding:8px 22px 0;background:var(--bg);border-bottom:1px solid var(--border2)}
+nav button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:11px 18px;
+  border-bottom:3px solid transparent}
+nav button.active{color:var(--text);border-bottom-color:var(--accent);background:var(--surface)}
+main{flex:1;padding:18px 22px 30px;overflow:auto}
+.page{display:none} .page.active{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:18px}
+@media(max-width:1050px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:16px 18px}
+.card h2{margin:0 0 4px;font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--accent)}
+.card .sub{color:var(--muted);font-size:12px;margin:0 0 14px}
+.section{margin:18px 0 8px;font-weight:600;font-size:12px;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--accent)}
+.row{display:grid;grid-template-columns:minmax(190px,46%) 1fr;gap:10px;align-items:center;
+  padding:5px 0}
+.row label{color:var(--text);font-size:13px}
+.row .hint{grid-column:2;color:var(--muted);font-size:12px;margin-top:-3px}
+input,select,textarea{width:100%;background:var(--input);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);padding:8px 10px;font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input[type=checkbox]{width:auto;transform:scale(1.15);accent-color:var(--accent)}
+textarea{min-height:74px;resize:vertical;font-family:Consolas,monospace;font-size:12.5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pre{background:var(--input);border:1px solid var(--border2);border-radius:10px;padding:12px;
+  font:12px/1.5 Consolas,monospace;color:#becbdc;white-space:pre-wrap;word-break:break-word;
+  max-height:260px;overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:13px 15px}
+.stat .cap{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.stat .val{font-size:25px;font-weight:600;margin:5px 0 2px}
+.stat .sub{font-size:11.5px;color:var(--muted)}
+.bar{height:5px;background:var(--input);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.bar.g i{background:var(--green)} .bar.y i{background:var(--yellow)} .bar.r i{background:var(--red)}
+.muted{color:var(--muted)} .small{font-size:12px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--surface2);
+  color:var(--muted);font-size:11.5px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--border2);font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--muted)}
+pre.logs{background:var(--input);border:1px solid var(--border2);border-radius:10px;
+  padding:12px;font:12px/1.55 Consolas,monospace;height:calc(100vh - 260px);min-height:320px;
+  overflow:auto;white-space:pre-wrap;word-break:break-word;margin:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);
+  padding:8px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+td{padding:7px 6px;border-bottom:1px solid var(--border2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+tr:hover td{background:var(--surface2)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;
+  justify-content:center;padding:20px;z-index:50}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  width:min(760px,100%);max-height:88vh;overflow:auto;padding:18px}
+.modal h3{margin:0 0 10px;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{padding:4px 10px;border-radius:999px;background:var(--surface2);color:var(--muted);font-size:12px}
+.chip.ok{background:#143d2e;color:var(--green)} .chip.bad{background:#3d1c1e;color:var(--red)}
+.warnbox{border-left:3px solid var(--yellow);background:#211d10;color:#e8d9a4;
+  padding:9px 12px;border-radius:8px;font-size:12.5px;margin:8px 0}
+footer{padding:8px 22px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--border2)}
+@media(max-width:700px){header{padding:10px 14px}.spacer{display:none}main{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PS</div>
+  <div class="brand">
+    <h1>PolyStrata</h1>
+    <p>Веб-лаунчер · Qwen4-35B-A3B · CUDA/HIP</p>
+  </div>
+  <div class="spacer"></div>
+  <div id="status" class="status"><span class="dot"></span><span id="statusText">Остановлен</span></div>
+  <button id="btnStart" class="primary" onclick="startModel()">Запустить</button>
+  <button id="btnStop" onclick="stopModel()" disabled>Остановить</button>
+  <button id="btnRestart" onclick="restartModel()" disabled>Перезапустить</button>
+</header>
+
+<nav>
+  <button class="active" data-tab="settings" onclick="tab('settings',this)">Настройки</button>
+  <button data-tab="monitor" onclick="tab('monitor',this)">Мониторинг</button>
+  <button data-tab="logs" onclick="tab('logs',this)">Логи</button>
+  <button data-tab="api" onclick="tab('api',this)">API Monitor</button>
+</nav>
+
+<main>
+  <section id="page-settings" class="page active">
+    <div class="grid">
+      <div class="card">
+        <h2>Настройки</h2>
+        <p class="sub">Полный набор параметров PolyStrata. Изменения применяются при запуске.</p>
+
+        <div class="section">Профиль</div>
+        <div class="row"><label>Активный профиль</label>
+          <div style="display:flex;gap:8px">
+            <select id="profileSelect" style="flex:1"></select>
+            <button onclick="loadProfile()">Загрузить</button>
+            <button onclick="saveProfile()">Сохранить</button>
+            <button onclick="saveProfileAs()">Как…</button>
+            <button onclick="deleteProfile()">Удалить</button>
+          </div>
+        </div>
+
+        <div class="section">Модель</div>
+        <div class="row"><label>Модель из библиотеки</label>
+          <select id="modelSelect" onchange="pickModel()"></select>
+        </div>
+        <div class="row"><label>Файл модели (GGUF)</label><input id="ModelPath"></div>
+        <div class="row"><label>Отображаемое имя</label><input id="DisplayName"></div>
+        <div class="row"><label>Профиль экспертов</label><input id="ExpertProfile"></div>
+
+        <div class="section">Контекст и производительность</div>
+        <div class="row"><label>Контекст, токенов</label>
+          <div style="display:flex;gap:8px">
+            <input id="Context" type="number" min="4096" max="1048576" step="4096" style="flex:1">
+            <select id="ctxPreset" style="width:130px" onchange="applyPreset()">
+              <option value="">пресет</option><option value="4096">4K</option><option value="8192">8K</option>
+              <option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option>
+              <option value="131072">128K</option><option value="262144">256K</option><option value="524288">512K</option>
+              <option value="786432">768K</option><option value="1048576">1M</option>
+            </select>
+          </div>
+        </div>
+        <div class="row"><label>Потоки CPU (0 = авто)</label><input id="Threads" type="number" min="0" max="128"></div>
+        <div class="row"><label>Размер батча промпта</label><input id="PromptBatch" type="number" min="0" max="16384" step="128"></div>
+        <div class="row"><label>Параллельные запросы</label><input id="Parallel" type="number" min="1" max="16"></div>
+
+        <div class="section">Память и PLE</div>
+        <div class="row"><label>PLE</label>
+          <select id="PleMode">
+            <option value="auto">Автоматически</option>
+            <option value="ram">Хранить в RAM</option>
+            <option value="direct">Прямое чтение с SSD (--ple-direct)</option>
+          </select>
+        </div>
+        <div class="row"><label>Квантизация KV</label>
+          <select id="KvQuant">
+            <option value="fp16">fp16 — без сжатия</option>
+            <option value="q8_0">q8_0 — 8 бит</option>
+            <option value="q4_0">q4_0 — 4 бита</option>
+            <option value="nvfp4">nvfp4 — 4 бита NVIDIA (Qwen4, CUDA)</option>
+          </select>
+        </div>
+        <div class="row"><label>BasinKV</label><input id="BasinEnabled" type="checkbox"></div>
+        <div class="row"><label>BasinKV: hot-slab</label><input id="BasinResident" type="number" min="256" max="262144" step="256"></div>
+        <div class="row"><label>BasinKV: cold blocks</label><input id="BasinCap" type="number" min="1" max="64"></div>
+        <div class="row"><label>BasinKV: индекс</label>
+          <select id="BasinIndex"><option value="quest">quest (INT8)</option><option value="sphere">sphere (INT4 WHT)</option></select>
+        </div>
+        <div class="row"><label>BasinKV: KV в RAM</label>
+          <select id="BasinKvQuant"><option value="int8">int8</option><option value="wht_int4">wht_int4</option></select>
+        </div>
+        <div class="row"><label>Cold LUT (--cold-lut)</label><input id="ColdLut" type="checkbox"></div>
+        <div class="row"><label>Cold LUT 2-бит (--cold-q2-lut)</label><input id="ColdQ2Lut" type="checkbox"></div>
+        <div class="row"><label>Кэш экспертов в RAM: авто</label><input id="RamExpertsAuto" type="checkbox"></div>
+        <div class="row"><label>Кэш экспертов в RAM, МБ</label><input id="RamExpertsMib" type="number" min="-1" max="1048576" step="256"></div>
+        <div class="row"><label>Динамический пул VRAM</label><input id="VramPool" type="checkbox"></div>
+        <div class="row"><label>Резерв RAM, МБ</label><input id="RamReserveMib" type="number" min="0" max="262144" step="256"></div>
+        <div class="row"><label>Резерв VRAM, МБ</label><input id="VramReserveMib" type="number" min="0" max="4096" step="64"></div>
+
+        <div class="section">MTP и API</div>
+        <div class="row"><label>MTP</label><input id="Mtp" type="checkbox"></div>
+        <div class="row"><label>Окно MTP</label><input id="Window" type="number" min="1" max="64"></div>
+        <div class="row"><label>Порт API</label><input id="Port" type="number" min="1024" max="65535"></div>
+        <div class="row"><label>API Monitor</label><input id="ApiMonitor" type="checkbox"></div>
+        <div class="row"><label>Доп. аргументы движка</label><textarea id="ExtraArgs"></textarea></div>
+
+        <div class="actions">
+          <button class="primary" onclick="startModel()">Запустить модель</button>
+          <button onclick="saveSettings()">Сохранить настройки</button>
+          <button onclick="showJson()">Открыть JSON</button>
+        </div>
+        <div id="warnings"></div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Оборудование</h2>
+          <div id="hardware" class="small"></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Авто-рекомендации</h2>
+          <div id="advisor" class="small"></div>
+        </div>
+        <div class="card">
+          <h2>Итоговая команда</h2>
+          <div id="command" class="pre"></div>
+          <div class="actions"><button onclick="copyCommand()">Копировать</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-monitor" class="page">
+    <div class="stats">
+      <div class="stat"><div class="cap">Скорость генерации</div><div class="val" id="mTok">—</div><div class="sub" id="mTokSub">ожидание</div></div>
+      <div class="stat"><div class="cap">Prefill</div><div class="val" id="mPrefill">—</div><div class="sub">ток/с</div></div>
+      <div class="stat"><div class="cap">MTP acceptance</div><div class="val" id="mMtp">—</div><div class="sub" id="mMtpSub">—</div></div>
+      <div class="stat"><div class="cap">SSD</div><div class="val" id="mSsd">—</div><div class="sub" id="mSsdSub">МБ/с</div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="cap">RAM</div><div class="val" id="mRam">—</div><div class="sub" id="mRamSub"></div><div class="bar"><i id="mRamBar"></i></div></div>
+      <div class="stat"><div class="cap">VRAM</div><div class="val" id="mVram">—</div><div class="sub" id="mVramSub"></div><div class="bar g"><i id="mVramBar"></i></div></div>
+      <div class="stat"><div class="cap">Контекст</div><div class="val" id="mCtx">—</div><div class="sub" id="mCtxSub"></div></div>
+      <div class="stat"><div class="cap">Запросов</div><div class="val" id="mReq">0</div><div class="sub" id="mQueue">очередь пуста</div></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Состояние</h2>
+        <div id="mState" class="small"></div>
+        <div class="actions"><button class="primary" onclick="openTest()">Тест генерации</button></div>
+      </div>
+      <div class="card">
+        <h2>Последний запрос</h2>
+        <div id="mLast" class="small muted">запросов ещё не было</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-logs" class="page">
+    <div class="card" style="padding-bottom:10px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0">Логи в реальном времени</h2>
+        <span class="spacer"></span>
+        <label class="small muted"><input type="checkbox" id="autoScroll" checked> Автопрокрутка</label>
+        <button onclick="clearLogs()">Очистить</button>
+      </div>
+      <pre id="logs" class="logs"></pre>
+    </div>
+  </section>
+
+  <section id="page-api" class="page">
+    <div class="card">
+      <h2>API Monitor</h2>
+      <p class="sub" id="apiNote">последние запросы из /api/requests</p>
+      <div style="overflow:auto"><table>
+        <thead><tr><th>Время</th><th>Путь</th><th>Модель</th><th>Состояние</th><th>Промпт</th><th>Выход</th><th>Ток/с</th><th>Всего, с</th></tr></thead>
+        <tbody id="apiBody"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="footerText">PolyStrata Web Launcher</span>
+  <span class="spacer" style="display:inline"></span>
+</footer>
+
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Окно</h3>
+    <div id="modalBody"></div>
+    <div class="actions"><button onclick="closeModal()">Закрыть</button></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let STATE = null, SETTINGS = null, LOG_SEQ = 0, POLL = null;
+const FIELDS = ["ModelPath","DisplayName","ExpertProfile","Context","Threads","PromptBatch","Parallel",
+  "PleMode","KvQuant","BasinEnabled","BasinResident","BasinCap","BasinIndex","BasinKvQuant",
+  "ColdLut","ColdQ2Lut","RamExpertsAuto","RamExpertsMib","VramPool","RamReserveMib","VramReserveMib",
+  "Mtp","Window","Port","ApiMonitor","ExtraArgs"];
+
+function tab(name, el){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  $("page-"+name).classList.add("active");
+}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function fmtGb(v){return (v>0?Number(v).toFixed(1):"—")+" ГБ";}
+
+function fillProfiles(selected){
+  const sel=$("profileSelect");
+  const cur=selected || sel.value;
+  sel.innerHTML="";
+  (STATE?.profiles||[]).forEach(p=>{const o=document.createElement("option");o.value=p;o.textContent=p;sel.appendChild(o);});
+  if(cur && [...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+function fillForm(s){
+  SETTINGS = s;
+  for(const k of FIELDS){
+    const el=$(k); if(!el) continue;
+    if(el.type==="checkbox") el.checked=!!s[k];
+    else el.value=s[k]??"";
+  }
+  fillProfiles(s.LastProfile);
+  const ms=$("modelSelect");
+  if([...ms.options].some(o=>o.value===s.ModelPath)) ms.value=s.ModelPath;
+  else if(!ms.value) ms.value="";
+  syncBasin();
+}
+function readForm(){
+  const s={};
+  for(const k of FIELDS){
+    const el=$(k); if(!el) continue;
+    s[k]=el.type==="checkbox"?el.checked:(el.type==="number"?Number(el.value):el.value);
+  }
+  s.LastProfile = $("profileSelect").value || "Стандартный";
+  return s;
+}
+function syncBasin(){
+  const on=$("BasinEnabled").checked;
+  $("KvQuant").disabled=on;
+  ["BasinResident","BasinCap","BasinIndex","BasinKvQuant"].forEach(id=>$(id).disabled=!on);
+  const auto=$("RamExpertsAuto").checked;
+  $("RamExpertsMib").disabled=auto;
+}
+$("BasinEnabled").addEventListener("change",syncBasin);
+$("RamExpertsAuto").addEventListener("change",syncBasin);
+
+function applyPreset(){
+  const v=$("ctxPreset").value; if(v) $("Context").value=v;
+}
+function pickModel(){
+  const v=$("modelSelect").value; if(v){$("ModelPath").value=v;
+    const n=v.split(/[\\/]/).pop().replace(".gguf","").replace(/-00001-of-.*/,"");
+    $("DisplayName").value=n;}
+}
+
+async function api(path, data){
+  const opt = data===undefined ? {} : {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)};
+  const r = await fetch(path,opt);
+  return await r.json();
+}
+async function loadState(){
+  STATE = await api("/api/state");
+  renderHardware(STATE.hardware); renderAdvisor(STATE.advisor,STATE.hardware);
+  $("command").textContent = STATE.command + "\n\n" + STATE.arg_preview;
+  const sel=$("modelSelect"); const cur=$("ModelPath").value;
+  sel.innerHTML="";
+  (STATE.models||[]).forEach(m=>{const o=document.createElement("option");o.value=m.path;
+    o.textContent=m.name+" · "+m.size_gb+" ГБ";sel.appendChild(o);});
+  sel.value=cur;
+  $("warnings").innerHTML = (STATE.warnings||[]).map(w=>`<div class="warnbox">⚠ ${esc(w)}</div>`).join("");
+  fillProfiles($("profileSelect").value);
+  return STATE;
+}
+function renderHardware(h){
+  $("hardware").innerHTML = `
+    <div class="kv"><span>ОС</span><span>${esc(h.os)}</span></div>
+    <div class="kv"><span>CPU</span><span>${esc(h.cpu)} · ${h.cores}/${h.logical}</span></div>
+    <div class="kv"><span>RAM</span><span>${fmtGb(h.ram_free_gb)} свободно из ${fmtGb(h.ram_total_gb)}</span></div>
+    <div class="kv"><span>GPU</span><span>${esc(h.gpu||"не найдена")} · ${fmtGb(h.vram_gb)}</span></div>
+    <div class="kv"><span>Драйвер</span><span>${esc(h.driver||"—")}</span></div>
+    <div class="kv"><span>Диск</span><span>${fmtGb(h.disk_free_gb)} свободно</span></div>`;
+}
+function renderAdvisor(a,h){
+  const ok = a.driver_ok===null?`<span class="chip">драйвер</span>`:a.driver_ok?`<span class="chip ok">драйвер ≥580</span>`:`<span class="chip bad">драйвер &lt;580</span>`;
+  $("advisor").innerHTML = `
+    <div class="chips">${ok}<span class="chip">${esc(a.quant)}</span><span class="chip">KV ${esc(a.kv)}</span>
+      ${a.basinkv?'<span class="chip">BasinKV</span>':''}<span class="chip">${a.context} токенов</span></div>
+    <div class="kv" style="margin-top:10px"><span>Квант</span><span>${esc(a.quant)}</span></div>
+    <div class="kv"><span>Контекст / KV</span><span>${a.context} · ${esc(a.kv)}</span></div>
+    <div class="kv"><span>BasinKV</span><span>${a.basinkv?esc(a.basinkv_index+" / "+a.basinkv_kv_quant):"не нужен"}</span></div>
+    <div class="kv"><span>RAM-эксперты</span><span>${a.ple==="direct"?"PLE с SSD":"PLE в RAM"}</span></div>
+    <div class="kv"><span>Потоки / батч</span><span>${a.threads} · ${a.prompt_batch}</span></div>
+    ${(a.notes||[]).map(n=>`<div class="warnbox">${esc(n)}</div>`).join("")}`;
+}
+
+function setStatus(r){
+  const st=$("status"), tx=$("statusText");
+  const running=r.running, state=r.state;
+  let cls="", text="Остановлен";
+  if(state==="starting"){cls="warn";text="Загрузка модели…";}
+  else if(running && r.metrics?.loaded){cls="ok";text="Работает";}
+  else if(running){cls="warn";text="Запуск сервера…";}
+  else if(state==="failed"){cls="err";text="Ошибка";}
+  else if(state==="stopping"){cls="warn";text="Остановка…";}
+  st.className="status "+cls; tx.textContent=text;
+  $("btnStart").disabled=running; $("btnStop").disabled=!running; $("btnRestart").disabled=!running;
+}
+function renderMetrics(m){
+  if(!m) return;
+  $("mTok").textContent = m.tok_s>0?m.tok_s.toFixed(1):"—";
+  $("mTokSub").textContent = m.tok_s>0?"текущая, ток/с":"ожидание";
+  $("mPrefill").textContent = m.prefill>0?m.prefill.toFixed(1):"—";
+  $("mMtp").textContent = m.mtp_pct!=null?m.mtp_pct.toFixed(1)+"%":"—";
+  $("mMtpSub").textContent = m.mtp_pct!=null?"принято черновиков":"нет данных";
+  $("mSsd").textContent = (m.disk_read+m.disk_write)>0?(m.disk_read+m.disk_write).toFixed(1):"—";
+  $("mSsdSub").textContent = `чтение ${m.disk_read.toFixed(1)} · запись ${m.disk_write.toFixed(1)}`;
+  $("mRam").textContent = m.ram_total_gb?m.ram_used_gb.toFixed(1)+" ГБ":"—";
+  $("mRamSub").textContent = m.ram_total_gb?`из ${m.ram_total_gb.toFixed(1)} · CPU ${m.cpu.toFixed(0)}%`:"";
+  $("mRamBar").style.width = m.ram_total_gb?Math.min(100,100*m.ram_used_gb/m.ram_total_gb)+"%":"0";
+  $("mVram").textContent = m.vram_total_gb?m.vram_used_gb.toFixed(1)+" ГБ":"—";
+  $("mVramSub").textContent = m.vram_total_gb?`из ${m.vram_total_gb.toFixed(1)} · GPU ${m.gpu_util.toFixed(0)}%`:"";
+  $("mVramBar").style.width = m.vram_total_gb?Math.min(100,100*m.vram_used_gb/m.vram_total_gb)+"%":"0";
+  $("mCtx").textContent = m.context?m.prompt_tokens:"—";
+  $("mCtxSub").textContent = m.context?`из ${m.context}`:"";
+  $("mReq").textContent = m.requests;
+  $("mQueue").textContent = m.queue>0?`в очереди: ${m.queue}`:"очередь пуста";
+  $("mState").innerHTML = `<div class="kv"><span>Состояние</span><span>${esc(m.state)}</span></div>
+    <div class="kv"><span>Модель</span><span>${esc(m.model||"—")}</span></div>
+    <div class="kv"><span>API Monitor</span><span>${m.api_monitor?"включён":"выключен"}</span></div>
+    <div class="kv"><span>Токенов</span><span>промпт ${m.prompt_tokens} · выход ${m.output_tokens}</span></div>`;
+  $("mLast").textContent = m.last || "запросов ещё не было";
+  renderApi(STATE?.runner?.requests||[]);
+}
+function renderApi(rows){
+  const b=$("apiBody"); b.innerHTML="";
+  (rows||[]).slice().reverse().forEach(r=>{
+    const t=r.started_at?new Date(r.started_at*1000).toLocaleTimeString():"—";
+    const tr=document.createElement("tr");
+    const st=r.state==="completed"?"завершён":(r.state||"");
+    tr.innerHTML=`<td>${esc(t)}</td><td>${esc(r.path)}</td><td>${esc(r.model)}</td><td>${esc(st)}</td>
+      <td>${r.usage?.prompt_tokens??""}</td><td>${r.usage?.completion_tokens??""}</td>
+      <td>${r.timings?.predicted_per_second?Number(r.timings.predicted_per_second).toFixed(1):""}</td>
+      <td>${r.wallclock_s?Number(r.wallclock_s).toFixed(1):""}</td>`;
+    b.appendChild(tr);
+  });
+  $("apiNote").textContent = `записей: ${rows.length} · /api/requests`;
+}
+
+async function poll(){
+  try{
+    const s=await api("/api/state"); STATE=s;
+    setStatus(s.runner); renderMetrics(s.runner.metrics);
+    const h=s.hardware; if(h) renderHardware(h);
+    const log=await api("/api/logs?after="+LOG_SEQ);
+    if(log.lines?.length){
+      const box=$("logs");
+      for(const l of log.lines){ LOG_SEQ=Math.max(LOG_SEQ,l.seq); box.textContent += l.line+"\n"; }
+      if(box.textContent.length>400000) box.textContent=box.textContent.slice(-300000);
+      if($("autoScroll").checked) box.scrollTop=box.scrollHeight;
+    }
+  }catch(e){ $("statusText").textContent="Нет связи с лаунчером"; $("status").className="status err"; }
+}
+
+async function startModel(){
+  const s=readForm();
+  const r=await api("/api/start",{settings:s});
+  if(!r.ok){ alert(r.error||"Не удалось запустить"); return; }
+  poll();
+}
+async function stopModel(){ await api("/api/stop",{}); poll(); }
+async function restartModel(){ await api("/api/restart",{}); poll(); }
+async function saveSettings(){
+  const r=await api("/api/settings",{settings:readForm()});
+  if(r.ok){ LOG_SEQ=0; await loadState(); poll(); }
+}
+async function loadProfile(){
+  const name=$("profileSelect").value; if(!name) return;
+  const r=await api("/api/profile/load",{name});
+  if(!r.ok) return alert(r.error);
+  fillForm(r.settings); await loadState(); fillForm(r.settings);
+}
+async function saveProfile(){
+  const name=$("profileSelect").value||"Стандартный";
+  const r=await api("/api/profile/save",{name,settings:readForm()});
+  if(r.ok){ await loadState(); fillForm(readForm()); }
+}
+async function saveProfileAs(){
+  const name=prompt("Название профиля:",$("profileSelect").value||"Стандартный");
+  if(!name) return;
+  const r=await api("/api/profile/save",{name,settings:readForm()});
+  if(r.ok){ await loadState(); $("profileSelect").value=name; }
+}
+async function deleteProfile(){
+  const name=$("profileSelect").value; if(!name) return;
+  if(!confirm("Удалить профиль «"+name+"»?")) return;
+  const r=await api("/api/profile/delete",{name});
+  if(r.ok){ await loadState(); }
+}
+function copyCommand(){ navigator.clipboard.writeText($("command").textContent).catch(()=>{}); }
+
+async function showJson(){
+  const data=await api("/api/active");
+  $("modalTitle").textContent="config/active.json";
+  $("modalBody").innerHTML=`<div class="pre">${esc(JSON.stringify(data,null,4))}</div>`;
+  $("modal").classList.add("show");
+}
+function openTest(){
+  $("modalTitle").textContent="Тест генерации";
+  $("modalBody").innerHTML=`
+    <div class="row"><label>Запрос</label><textarea id="testPrompt">Ответь одним коротким предложением по-русски: что такое языковая модель?</textarea></div>
+    <div class="row"><label>Максимум токенов</label><input id="testMax" type="number" value="128" min="1" max="2048"></div>
+    <div class="actions"><button class="primary" onclick="runTest()">Отправить</button></div>
+    <div id="testOut" class="pre" style="margin-top:10px">Ответ появится здесь.</div>`;
+  $("modal").classList.add("show");
+}
+async function runTest(){
+  const out=$("testOut"); out.textContent="Запрос выполняется…";
+  const r=await api("/api/test",{prompt:$("testPrompt").value,max_tokens:Number($("testMax").value)});
+  if(!r.ok){ out.textContent="Ошибка: "+(r.error||""); return; }
+  out.textContent=(r.content||"(пусто)")+`\n\nПромпт: ${r.prompt_tokens} · выход: ${r.completion_tokens} · ${r.seconds} с · ${r.tok_s?Number(r.tok_s).toFixed(1):"—"} ток/с`;
+}
+function clearLogs(){ $("logs").textContent=""; LOG_SEQ=0; }
+function closeModal(){ $("modal").classList.remove("show"); }
+
+(async function init(){
+  const s=await loadState();
+  fillForm(s.settings);
+  setStatus(s.runner); renderMetrics(s.runner.metrics);
+  $("footerText").textContent = `PolyStrata Web Launcher ${s.version} · ${s.paths.app}`;
+  poll(); POLL=setInterval(poll,1500);
+})();
+</script>
+</body>
+</html>
