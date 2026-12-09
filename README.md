@@ -85,23 +85,22 @@ Wine и других посредников. Даёт тёмный русски�
 </table>
 
 <p align="center">
-  <a href="docs/screenshots/webui-settings.jpg"><img src="docs/screenshots/webui-settings.jpg" width="42%" alt="Веб-лаунчер: настройки"></a>
-  <a href="docs/screenshots/webui-monitor.jpg"><img src="docs/screenshots/webui-monitor.jpg" width="54%" alt="Веб-лаунчер: мониторинг"></a>
+  <a href="docs/screenshots/webui-monitor.jpg"><img src="docs/screenshots/webui-monitor.jpg" width="72%" alt="Веб-лаунчер: мониторинг"></a>
 </p>
 
-<p align="center"><sub>Linux: тот же лаунчер в браузере (локально, 127.0.0.1:8099)</sub></p>
+<p align="center"><sub>Linux: тот же лаунчер в браузере (локально, 127.0.0.1:8099) · <a href="docs/screenshots/webui-settings.jpg">скриншот настроек</a></sub></p>
 
 ---
 
 ## Установка
 
-Готовые пакеты — в каталоге [`release/`](release/):
+Готовые пакеты — на странице [Releases](https://github.com/artz155/russiastratalaucher/releases/latest):
 
 | ОС | Пакет | Установка |
 |---|---|---|
-| **Windows 10/11 x64** | [`PolyStrata-Launcher-1.0.1-win-x64.zip`](release/PolyStrata-Launcher-1.0.1-win-x64.zip) | распаковать → `installer\windows\install.cmd` |
-| **Linux x86_64** | [`PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz`](release/PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz) | `tar -xzf …` → `bash installer/linux/install.sh` |
-| Контрольные суммы | [`SHA256SUMS.txt`](release/SHA256SUMS.txt) | `sha256sum -c` / `Get-FileHash` |
+| **Windows 10/11 x64** | [`PolyStrata-Launcher-1.0.1-win-x64.zip`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.1/PolyStrata-Launcher-1.0.1-win-x64.zip) | распаковать → `installer\windows\install.cmd` |
+| **Linux x86_64** | [`PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.1/PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz) | `tar -xzf …` → `bash installer/linux/install.sh` |
+| Контрольные суммы | [`SHA256SUMS.txt`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.1/SHA256SUMS.txt) | `sha256sum -c` / `Get-FileHash` |
 
 Установщики **не требуют прав администратора**, не скачивают модели заново и не меняют
 веса. Они находят PolyStrata и GGUF, создают `config/launcher.json`, ярлыки,
@@ -258,7 +257,7 @@ webui/          кроссплатформенный веб-лаунчер
 installer/      установщики Windows и Linux
 tools/          hardware-advisor.ps1/.py, make-icon.ps1
 docs/           параметры, железо, FAQ, архитектура, тесты
-release/        готовые zip/tar.gz и SHA256SUMS
+release/        ссылка на готовые пакеты (сами файлы — в GitHub Releases)
 .github/        Actions, шаблоны issue/PR
 config/         launcher.json, active.json, backups/ (не в git)
 profiles/       профили (не в git)
