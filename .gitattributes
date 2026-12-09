@@ -7,3 +7,6 @@
 *.zip binary
 *.tar.gz binary
 *.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary

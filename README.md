@@ -1,132 +1,284 @@
-# PolyStrata Launcher
+<p align="center">
+  <img src="webui/icon.svg" width="96" alt="PolyStrata Launcher">
+</p>
 
-Русскоязычный лаунчер для **[PolyStrata](https://github.com/simplexai-labs/PolyStrata)** —
-локального движка больших языковых моделей на NVIDIA CUDA 13 и AMD HIP.
-Работает с оригинальным `strata-poly` **напрямую**, без LM Studio и других посредников.
+<h1 align="center">PolyStrata Launcher</h1>
 
-- **Windows 10/11:** нативный графический EXE (WinForms, .NET Framework 4.8), тёмная тема.
-- **Linux x86_64:** тот же лаунчер в виде локального веб-интерфейса (Python 3, без зависимостей,
-  без root). Управляет тем же `config/launcher.json` и профилями.
-- **AMD / NVIDIA:** автоопределение карты, драйвера, VRAM, RAM, CPU и диска; подсказки, что скачать.
-- **Qwen4-35B-A3B:** два GGUF-шарда, PLE, MTP, BasinKV, квантизация KV, Cold LUT, кэш экспертов,
-  пул VRAM, параллельные запросы, API Monitor, профили и резервные копии.
+<p align="center">
+  <b>Русский графический лаунчер для локальных LLM на PolyStrata</b><br>
+  Windows 10/11 · Linux · NVIDIA CUDA 13 · AMD HIP · Qwen4-35B-A3B
+</p>
 
-## Установка
+<p align="center">
+  <a href="https://github.com/artz155/russiastratalaucher/actions/workflows/build.yml">
+    <img src="https://github.com/artz155/russiastratalaucher/actions/workflows/build.yml/badge.svg" alt="build">
+  </a>
+  <img src="https://img.shields.io/badge/version-1.0.1-4f8cff?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/license-MIT-3dd68c?style=flat-square" alt="license">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-4f8cff?style=flat-square" alt="platform">
+  <img src="https://img.shields.io/badge/PolyStrata-0.2.20--poly.12-a78bfa?style=flat-square" alt="PolyStrata">
+  <a href="https://github.com/artz155/russiastratalaucher/stargazers">
+    <img src="https://img.shields.io/github/stars/artz155/russiastratalaucher?style=flat-square" alt="stars">
+  </a>
+</p>
 
-Готовые пакеты собираются `package.ps1`:
+<p align="center">
+  <img src="docs/screenshots/windows-monitor.png" width="86%" alt="Мониторинг PolyStrata Launcher">
+</p>
 
-| ОС | Файл | Установка |
-|---|---|---|
-| Windows x64 | `PolyStrata-Launcher-1.0.0-win-x64.zip` | распаковать, запустить `installer\windows\install.cmd` |
-| Linux x86_64 | `PolyStrata-Launcher-1.0.0-linux-x86_64.tar.gz` | `tar -xzf … && bash installer/linux/install.sh` |
+**PolyStrata Launcher** запускает оригинальный движок
+[PolyStrata](https://github.com/simplexai-labs/PolyStrata) напрямую — без LM Studio,
+Wine и других посредников. Даёт тёмный русский интерфейс, полный набор параметров,
+реальный мониторинг и профили для разных задач и железа.
 
-Подробно: [installer/README.md](installer/README.md). Установщики не требуют админа,
-не скачивают модели заново и не меняют веса.
+- **Windows** — нативный EXE (WinForms, .NET Framework 4.8).
+- **Linux** — тот же лаунчер как локальный веб-интерфейс (Python 3, stdlib, браузер).
+- **AMD/NVIDIA** — автоопределение карты, драйвера, VRAM, RAM и диска.
 
-## Скриншоты и документация
+---
 
-- [docs/PARAMETERS.md](docs/PARAMETERS.md) — **все** параметры лаунчера, движка, сервера и JSON.
-- [docs/HARDWARE.md](docs/HARDWARE.md) — авто-рекомендации, драйверы, что скачивать.
-- [docs/PRESETS.json](docs/PRESETS.json) — пресеты по VRAM/RAM.
-- [docs/ENGINE-ENV.md](docs/ENGINE-ENV.md) — 371 переменная `STRATA_*`.
-- [docs/PUBLISHING.md](docs/PUBLISHING.md) — как выложить репозиторий на GitHub.
+## Содержание
 
-Авто-рекомендации по этому ПК:
+- [Возможности](#возможности)
+- [Скриншоты](#скриншоты)
+- [Установка](#установка)
+- [Быстрый старт](#быстрый-старт)
+- [Требования](#требования)
+- [Как это работает](#как-это-работает)
+- [Авто-рекомендации](#авто-рекомендации)
+- [Документация](#документация)
+- [Проверено](#проверено)
+- [Сборка](#сборка)
+- [Структура](#структура)
+- [Участие](#участие)
+- [Лицензия](#лицензия)
 
-```powershell
-.\tools\hardware-advisor.ps1            # отчёт
-.\tools\hardware-advisor.ps1 -Json      # JSON для интеграции
-```
+---
 
 ## Возможности
 
-- Выбор модели из библиотеки (`C:\models` / `~/models`), авто-поиск первого шарда.
-- Контекст 4K–1 048 576, потоки CPU, батч, параллельные запросы.
-- PLE: авто / RAM / `--ple-direct` (SSD).
-- BasinKV: hot-slab, cap, index, host KV; защита от несовместимости с `--kv`/`--kv-resident`.
-- Квантизация KV: `fp16`, `q8_0`, `q4_0`, `nvfp4`.
-- Cold LUT и 2-битный Cold LUT, кэш экспертов в RAM, резервы RAM/VRAM, пул VRAM.
-- Профиль экспертов, MTP и окно, дополнительные аргументы движка.
-- Запуск/остановка/перезапуск, завершение всего дерева процессов.
-- Мониторинг: генерация, prefill, MTP acceptance, RAM, VRAM, SSD, контекст, очередь.
-- Логи сервера и движка в реальном времени.
-- API Monitor: последние запросы, промпты и ответы.
-- Профили и резервные копии конфигураций (`config/backups/`).
-- Итоговая команда запуска и открытие `config/active.json`.
-- Реальный тест генерации из интерфейса.
+| Настройки и движок | Интерфейс и эксплуатация |
+|---|---|
+| Выбор модели из библиотеки, авто-поиск первого шарда | Тёмная русская тема, 4 вкладки |
+| Контекст 4K–1 048 576, потоки CPU, батч, параллельные запросы | Мониторинг: tok/s, prefill, MTP acceptance, RAM, VRAM, SSD, контекст |
+| PLE: авто / RAM / `--ple-direct` (SSD) | Логи сервера и движка в реальном времени |
+| BasinKV: hot-slab, cap, index, host KV | API Monitor: последние запросы, промпты и ответы |
+| Квантизация KV: `fp16`, `q8_0`, `q4_0`, `nvfp4` | Тест генерации прямо из интерфейса |
+| Cold LUT и 2-битный Cold LUT | Профили и резервные копии конфигов |
+| Кэш экспертов в RAM, резерв RAM/VRAM, пул VRAM | Итоговая команда запуска и `active.json` |
+| Профиль экспертов, MTP и окно, доп. аргументы | Запуск/остановка/перезапуск, kill tree, Job Object |
+| Совместимость с `--kv`/`--kv-resident` при BasinKV | Авто-рекомендации и пресеты по железу |
 
-## Как запускается модель
+---
 
+## Скриншоты
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/screenshots/windows-settings.png"><img src="docs/screenshots/windows-settings.png" alt="Настройки Windows"></a></td>
+    <td width="50%"><a href="docs/screenshots/windows-monitor.png"><img src="docs/screenshots/windows-monitor.png" alt="Мониторинг Windows"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Windows: все настройки и итоговая команда</sub></td>
+    <td align="center"><sub>Windows: мониторинг 20,6 ток/с, MTP 66,7 %</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="docs/screenshots/webui-settings.jpg"><img src="docs/screenshots/webui-settings.jpg" width="42%" alt="Веб-лаунчер: настройки"></a>
+  <a href="docs/screenshots/webui-monitor.jpg"><img src="docs/screenshots/webui-monitor.jpg" width="54%" alt="Веб-лаунчер: мониторинг"></a>
+</p>
+
+<p align="center"><sub>Linux: тот же лаунчер в браузере (локально, 127.0.0.1:8099)</sub></p>
+
+---
+
+## Установка
+
+Готовые пакеты — в каталоге [`release/`](release/):
+
+| ОС | Пакет | Установка |
+|---|---|---|
+| **Windows 10/11 x64** | [`PolyStrata-Launcher-1.0.1-win-x64.zip`](release/PolyStrata-Launcher-1.0.1-win-x64.zip) | распаковать → `installer\windows\install.cmd` |
+| **Linux x86_64** | [`PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz`](release/PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz) | `tar -xzf …` → `bash installer/linux/install.sh` |
+| Контрольные суммы | [`SHA256SUMS.txt`](release/SHA256SUMS.txt) | `sha256sum -c` / `Get-FileHash` |
+
+Установщики **не требуют прав администратора**, не скачивают модели заново и не меняют
+веса. Они находят PolyStrata и GGUF, создают `config/launcher.json`, ярлыки,
+запись в «Программы и компоненты» (Windows) и показывают авто-рекомендации.
+
+Подробно: [installer/README.md](installer/README.md).
+
+---
+
+## Быстрый старт
+
+### Windows
+
+1. Скачайте `PolyStrata-Launcher-1.0.1-win-x64.zip` и распакуйте.
+2. Запустите `installer\windows\install.cmd`.
+3. Откройте ярлык **PolyStrata** на рабочем столе.
+4. «Проверить пути» → «Запустить». API: `http://127.0.0.1:8080/v1`.
+
+### Linux
+
+```bash
+tar -xzf PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz
+cd PolyStrata-Launcher-1.0.1-linux-x86_64
+bash installer/linux/install.sh
 ```
-terminal\.venv\Scripts\python.exe terminal\serve\server.py --engine strata ^
-  --config C:\polystrat\Launcher\config\active.json --port 8080
+
+Установщик создаст `~/.local/bin/polystrata-launcher` и ярлык в меню приложений.
+Откройте `http://127.0.0.1:8099/`, настройте и запустите модель.
+
+Если PolyStrata ещё не установлена:
+
+```bash
+git clone https://github.com/simplexai-labs/PolyStrata.git ~/polystrata
+cd ~/polystrata && ./setup.sh
 ```
 
-Сервер запускает `engine-poly\strata-poly.exe` с аргументами из `active.json`.
-Итоговая команда и все аргументы всегда видны в интерфейсе. Подробная карта параметров —
-в [docs/PARAMETERS.md](docs/PARAMETERS.md).
-
-## Настройки по умолчанию
-
-Импортирован рабочий профиль `backup-31tps.json`, изменено только требуемое:
-
-- модель — первый шард `C:\models\SC117\...-00001-of-00002.gguf`;
-- контекст `524288`, PLE Direct SSD, API Monitor включён, порт `8080`, параллельно `1`.
-
-Остальное сохранено как в оригинале. «Импорт оригинала» восстанавливает набор.
+---
 
 ## Требования
 
 | | |
 |---|---|
 | ОС | Windows 10/11 x64; Linux x86_64 (Ubuntu 22.04/24.04, Debian 12/13) |
-| GPU | NVIDIA RTX 20/30/40/50, **12 ГБ VRAM рекомендуется** (8 ГБ работает медленно); AMD RX 7000/9000 / R9700 |
-| Драйвер | NVIDIA **580+** (CUDA 13), AMD Adrenalin / amdgpu |
-| RAM | 16 ГБ минимум для Qwen4, 32 ГБ для Q4, 64 ГБ для всех размеров |
+| GPU | NVIDIA RTX 20/30/40/50, **12 ГБ VRAM рекомендуется** (8 ГБ работает, но медленно); AMD RX 7000/9000 / R9700 |
+| Драйвер | NVIDIA **580+** (CUDA 13) — [nvidia.com/drivers](https://www.nvidia.com/drivers); AMD Adrenalin / amdgpu |
+| RAM | 16 ГБ минимум для Qwen4; 32 ГБ для Q4; 64 ГБ — все размеры |
 | Диск | ~70–80 ГБ модель + 6 ГБ MTP + 1 ГБ картинки; NVMe рекомендуется |
 | CPU | x86-64 с AVX2 |
 | Windows-лаунчер | .NET Framework 4.8 (в Windows 10 1903+ есть) |
 | Linux-лаунчер | Python 3.9+ |
 
-Драйвер — единственное, что ставится вручную. CUDA Toolkit для готового движка **не нужен**
-(библиотеки идут из pip в `.venv`). LM Studio не нужен.
+CUDA Toolkit для готового движка **не нужен**: библиотеки идут из pip в `.venv`
+PolyStrata. LM Studio не нужен.
+
+---
+
+## Как это работает
+
+```mermaid
+flowchart LR
+  UI[Windows EXE / Linux Web UI] --> CFG[config/active.json]
+  CFG --> SRV[serve/server.py]
+  SRV -->|stdin/stdout| ENG[strata-poly.exe<br/>CUDA/HIP]
+  UI -->|/health /metrics /api/requests| SRV
+  SRV --> API[OpenAI / Anthropic API]
+```
+
+Лаунчер формирует аргументы, пишет `config/active.json` с резервной копией и запускает
+штатный `serve/server.py`. Сервер запускает `strata-poly.exe` и поднимает
+`http://127.0.0.1:8080/v1`. Подробно — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**Ничего не патчится:** оригинальные конфиги PolyStrata и GGUF-веса не изменяются.
+
+---
+
+## Авто-рекомендации
+
+```powershell
+.\tools\hardware-advisor.ps1          # Windows
+python3 tools/hardware-advisor.py     # Linux / Windows
+```
+
+Скрипт определяет CPU/AVX2, RAM, GPU/VRAM/драйвер/compute, диск, PolyStrata и модели,
+проверяет NVIDIA 580+, подбирает квант, контекст, KV, BasinKV, пул/резерв VRAM, потоки,
+батч, MTP, Cold LUT и доп. флаги. Есть `-Json`/`--json`.
+
+Для **RTX 4060 8 ГБ + 32 ГБ RAM** рекомендуется:
+
+| Параметр | Значение |
+|---|---|
+| Квант | `UD-Q4_K_M` (ваш) или `UD-IQ2_XS` для скорости |
+| Контекст | 32K; 128K с `--vram-pool --kv q8_0`; 256K только с BasinKV |
+| KV | `nvfp4` (Qwen4, SM80+) или `q8_0` |
+| BasinKV | для 128K+ (quest/int8; для 256K — sphere/wht_int4) |
+| VRAM pool | включить, резерв 512 МБ |
+| RAM-эксперты | авто; PLE `--ple-direct` |
+| Доп. | `--tail-skip 4 --defer-rank 4`, `--cold-q2-lut` для UD-Q4 |
+| 96 ГБ RAM | PLE в RAM, `--ram-experts-mib -1`, можно Q6/Q8 |
+
+Машинно-читаемые пресеты: [docs/PRESETS.json](docs/PRESETS.json).
+
+---
+
+## Документация
+
+| Документ | О чём |
+|---|---|
+| [docs/PARAMETERS.md](docs/PARAMETERS.md) | **все** настройки лаунчера, флаги движка и сервера, ключи JSON, эндпоинты, несовместимости |
+| [docs/HARDWARE.md](docs/HARDWARE.md) | драйверы, что скачивать, выбор кванта/контекста/KV, скорость, проблемы |
+| [docs/ENGINE-ENV.md](docs/ENGINE-ENV.md) | 371 переменная `STRATA_*` |
+| [docs/FAQ.md](docs/FAQ.md) | частые вопросы |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | компоненты, процессы, хранение |
+| [docs/TESTING.md](docs/TESTING.md) | матрица проверок и ограничения |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | планы |
+| [docs/PUBLISHING.md](docs/PUBLISHING.md) | как выложить/обновить репозиторий |
+| [installer/README.md](installer/README.md) | установка Windows/Linux |
+
+---
 
 ## Проверено
 
-- Загрузка Qwen4-35B-A3B (UD-Q4_K_M, два шарда): 11–22 с.
-- Реальная генерация через `/v1/chat/completions`: **14–20 ток/с** на RTX 4060 8 ГБ,
-  i5-12400F, 32 ГБ, контекст 512K, профиль по умолчанию (MTP 55–70 %).
-- Запуск/остановка/перезапуск, мониторинг, API Monitor, остановка во время загрузки.
-- Windows-установщик и удаление (тест в отдельной папке).
-- Linux-установщик: синтаксис и установка проверены в Git Bash; **полный прогон на Linux
-  не выполнялся в этой среде** — проверьте `bash installer/linux/install.sh` на своей системе.
-- Веб-лаунчер: запуск/остановка mock-движка, метрики, логи, тест генерации (без реальной модели).
+| Проверка | Результат |
+|---|---|
+| Загрузка Qwen4-35B-A3B UD-Q4_K_M (2 шарда) | 11–22 с |
+| Генерация `/v1/chat/completions` | **14–20 ток/с**, MTP 55–70 % (RTX 4060 8 ГБ, i5-12400F, 32 ГБ) |
+| Запуск/остановка/перезапуск | OK, процессы завершаются |
+| Windows-установщик и удаление | OK (тест в отдельной папке) |
+| Веб-лаунчер | OK с mock-движком: старт, метрики, логи, тест |
+| Linux-установщик | `bash -n` + сухой прогон в Git Bash; **полный прогон на Linux не выполнялся** |
+| GitHub Actions | сборка пакетов успешна |
+
+Подробности и что не проверено — [docs/TESTING.md](docs/TESTING.md).
+
+---
 
 ## Сборка
 
-```
-build.ps1                 # PolyStrata.exe + ярлык
-build.ps1 -SkipIcon       # без пересоздания иконки
-package.ps1               # dist\...win-x64.zip и ...linux-x86_64.tar.gz
+```powershell
+.\build.ps1            # PolyStrata.exe + ярлык
+.\build.ps1 -SkipIcon  # без пересоздания иконки
+.\package.ps1          # dist\...win-x64.zip и ...linux-x86_64.tar.gz
 ```
 
-Компилятор: `csc.exe` из .NET Framework 4.8 (C# 5, WinForms). Исходники — `src/`.
-Веб-лаунчер — `webui/launcher.py` + `webui/ui.html` (stdlib Python).
+Компилятор — `csc.exe` из .NET Framework 4.8 (C# 5, WinForms).
+Веб-лаунчер — Python 3 stdlib.
+
+---
 
 ## Структура
 
 ```
 src/            C# WinForms-лаунчер
-webui/          кроссплатформенный веб-лаунчер (Windows/Linux)
+webui/          кроссплатформенный веб-лаунчер
 installer/      установщики Windows и Linux
-tools/          hardware-advisor.ps1, make-icon.ps1
-docs/           параметры, железо, пресеты, публикация
-config/         launcher.json, active.json, backups/
-profiles/       профили
-logs/           server.log, engine.log, selftest.txt
+tools/          hardware-advisor.ps1/.py, make-icon.ps1
+docs/           параметры, железо, FAQ, архитектура, тесты
+release/        готовые zip/tar.gz и SHA256SUMS
+.github/        Actions, шаблоны issue/PR
+config/         launcher.json, active.json, backups/ (не в git)
+profiles/       профили (не в git)
+logs/           журналы (не в git)
 ```
+
+---
+
+## Участие
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — как собрать и что проверить.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — кодекс поведения.
+- [SECURITY.md](SECURITY.md) — приватное сообщение об уязвимостях.
+- [SUPPORT.md](SUPPORT.md) — что приложить к обращению.
+- Issues: [bug](https://github.com/artz155/russiastratalaucher/issues/new?template=bug_report.yml) ·
+  [feature](https://github.com/artz155/russiastratalaucher/issues/new?template=feature_request.yml)
+
+---
 
 ## Лицензия
 
-Код лаунчера — MIT (`LICENSE`). Документация и названия параметров PolyStrata — MIT,
-см. [NOTICE.md](NOTICE.md). Модели распространяются их авторами.
+Код лаунчера — **MIT** ([LICENSE](LICENSE)). Документация и названия параметров
+PolyStrata — MIT, см. [NOTICE.md](NOTICE.md). Модели распространяются их авторами.

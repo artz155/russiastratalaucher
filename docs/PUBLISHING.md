@@ -37,15 +37,25 @@ git push -u origin main
 
 ## 3. Релиз с установщиками
 
+Автоматически: создайте и запушьте тег — workflow `release` соберёт пакеты и опубликует
+GitHub Release с zip/tar и контрольными суммами.
+
+```powershell
+git tag -a v1.0.1 -m "PolyStrata Launcher 1.0.1"
+git push origin v1.0.1
+```
+
+Вручную:
+
 ```powershell
 .\build.ps1
 .\package.ps1
-gh release create v1.0.0 `
-  dist\PolyStrata-Launcher-1.0.0-win-x64.zip `
-  dist\PolyStrata-Launcher-1.0.0-linux-x86_64.tar.gz `
+gh release create v1.0.1 `
+  dist\PolyStrata-Launcher-1.0.1-win-x64.zip `
+  dist\PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz `
   dist\SHA256SUMS.txt `
-  --title "PolyStrata Launcher 1.0.0" `
-  --notes "Первый публичный выпуск: Windows EXE, Linux web-лаунчер, авто-рекомендации, установщики."
+  --title "PolyStrata Launcher 1.0.1" `
+  --generate-notes
 ```
 
 Без `gh` те же файлы прикрепляются вручную на странице Releases.

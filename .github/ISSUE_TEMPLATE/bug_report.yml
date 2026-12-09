@@ -1,0 +1,81 @@
+name: Ошибка
+description: Сообщить о баге в PolyStrata Launcher
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт! Не публикуйте секреты, API-ключи и личные пути.
+        Для уязвимостей используйте SECURITY.md, а не issue.
+  - type: input
+    id: version
+    attributes:
+      label: Версия лаунчера
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: ОС
+      options:
+        - Windows 10
+        - Windows 11
+        - Ubuntu
+        - Debian
+        - Fedora
+        - Другая Linux
+        - Другое
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU, VRAM, драйвер
+      placeholder: "RTX 4060 8 ГБ, 621.01"
+    validations:
+      required: true
+  - type: input
+    id: ram
+    attributes:
+      label: CPU и RAM
+      placeholder: "i5-12400F, 32 ГБ"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть ...
+        2. Нажать ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи и команда
+      description: "Последние строки logs/server.log и logs/engine.log, вывод «Проверить пути»."
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Проверено
+      options:
+        - label: Я не публикую секреты и личные данные
+          required: true
+        - label: Это не уязвимость безопасности
+          required: true
+        - label: Я проверил FAQ и существующие issues
+          required: true

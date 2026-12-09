@@ -10,7 +10,7 @@
 )
 $ErrorActionPreference = "Stop"
 $appName = "PolyStrata Launcher"
-$version = "1.0.0"
+$version = "1.0.1"
 
 function Write-Step([string]$t) { Write-Host ""; Write-Host ("== " + $t + " ==") -ForegroundColor Cyan }
 function Write-Ok([string]$t) { Write-Host ("  OK  " + $t) -ForegroundColor Green }

@@ -1,2 +1,2 @@
-43ca0dddc7c393746a851d7c56afec026a9d8fbf4b6205364d652b927b76345a  PolyStrata-Launcher-1.0.0-win-x64.zip
-89e7e709612eb2c49759ee1e54adecc0a510a171f732d6fb8f0f62d99fd96113  PolyStrata-Launcher-1.0.0-linux-x86_64.tar.gz
+50160544f59b91f8b0e652405eca856e7b6e66ab3d0edad97d72f4e6d5e4cf01  PolyStrata-Launcher-1.0.1-win-x64.zip
+5f2c405317f9033a1b1d4ce768674bb543d6e8aec9fefe8ffa95b6f83886ee62  PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz

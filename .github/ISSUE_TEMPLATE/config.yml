@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Документация и FAQ
+    url: https://github.com/artz155/russiastratalaucher/blob/main/docs/FAQ.md
+    about: Установка, драйверы, скорость, BasinKV, Linux
+  - name: Проблемы PolyStrata
+    url: https://github.com/simplexai-labs/PolyStrata/issues
+    about: Ошибки самого движка и сервера PolyStrata
+  - name: Безопасность
+    url: https://github.com/artz155/russiastratalaucher/blob/main/SECURITY.md
+    about: Как сообщить об уязвимости приватно

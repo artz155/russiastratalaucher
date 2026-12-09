@@ -529,7 +529,7 @@ function closeModal(){ $("modal").classList.remove("show"); }
   const s=await loadState();
   fillForm(s.settings);
   setStatus(s.runner); renderMetrics(s.runner.metrics);
-  $("footerText").textContent = `PolyStrata Web Launcher ${s.version} · ${s.paths.app}`;
+  $("footerText").textContent = `PolyStrata Web Launcher ${s.version}`;
   poll(); POLL=setInterval(poll,1500);
 })();
 </script>

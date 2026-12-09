@@ -24,7 +24,7 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 PROFILES_DIR = ROOT / "profiles"
@@ -317,7 +317,7 @@ def scan_models(root: str):
         m = re.search(r"-(\d{5})-of-(\d{5})\.gguf$", p.name, re.I)
         if m and m.group(1) != "00001":
             continue
-        out.append({"path": str(p), "name": p.name, "size_gb": round(p.stat().st_size / 1024 ** 3, 1)})
+        out.append({"path": str(p), "name": p.name, "size_gb": model_size_gb(str(p))})
     out.sort(key=lambda x: x["name"].lower())
     return out
 
