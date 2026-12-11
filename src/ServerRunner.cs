@@ -37,6 +37,15 @@ public class ServerRunner
         }
     }
 
+    public int Pid
+    {
+        get
+        {
+            try { return proc != null && !proc.HasExited ? proc.Id : 0; }
+            catch { return 0; }
+        }
+    }
+
     public int ExitCode
     {
         get

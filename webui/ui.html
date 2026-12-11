@@ -195,6 +195,16 @@ footer{padding:8px 22px;color:var(--muted);font-size:11.5px;border-top:1px solid
         <div class="row"><label>Резерв RAM, МБ</label><input id="RamReserveMib" type="number" min="0" max="262144" step="256"></div>
         <div class="row"><label>Резерв VRAM, МБ</label><input id="VramReserveMib" type="number" min="0" max="4096" step="64"></div>
 
+        <div class="section">Контекст в RAM, зрение и инструменты</div>
+        <div class="row"><label>Контекст в оперативной памяти (--kv-resident)</label><input id="KvResident" type="checkbox"></div>
+        <div class="row"><label>Модель видит картинки (mmproj)</label><input id="VisionEnabled" type="checkbox"></div>
+        <div class="row"><label>Файл mmproj</label><input id="VisionMmproj"></div>
+        <div class="row"><label>Энкодер зрения</label>
+          <select id="VisionDevice"><option value="cpu">CPU — экономит VRAM</option><option value="gpu">GPU — быстрее, занимает VRAM</option></select>
+        </div>
+        <div class="row"><label>Лимит токенов картинки (0 = авто)</label><input id="VisionMaxTokens" type="number" min="0" max="16384" step="64"></div>
+        <div style="font-size:12px;color:#9aa7b4;margin:4px 0 8px">KV-кэш почти целиком в RAM, VRAM остаётся экспертам. BasinKV и --kv-resident взаимоисключающие. Вызов инструментов (tools) всегда доступен в API — проверьте в «Тесте генерации».</div>
+
         <div class="section">MTP и API</div>
         <div class="row"><label>MTP</label><input id="Mtp" type="checkbox"></div>
         <div class="row"><label>Окно MTP</label><input id="Window" type="number" min="1" max="64"></div>
@@ -295,8 +305,9 @@ footer{padding:8px 22px;color:var(--muted);font-size:11.5px;border-top:1px solid
 const $ = id => document.getElementById(id);
 let STATE = null, SETTINGS = null, LOG_SEQ = 0, POLL = null;
 const FIELDS = ["ModelPath","DisplayName","ExpertProfile","Context","Threads","PromptBatch","Parallel",
-  "PleMode","KvQuant","BasinEnabled","BasinResident","BasinCap","BasinIndex","BasinKvQuant",
+  "PleMode","KvQuant","KvResident","BasinEnabled","BasinResident","BasinCap","BasinIndex","BasinKvQuant",
   "ColdLut","ColdQ2Lut","RamExpertsAuto","RamExpertsMib","VramPool","RamReserveMib","VramReserveMib",
+  "VisionEnabled","VisionMmproj","VisionDevice","VisionMaxTokens",
   "Mtp","Window","Port","ApiMonitor","ExtraArgs"];
 
 function tab(name, el){
@@ -329,7 +340,7 @@ function fillForm(s){
   syncBasin();
 }
 function readForm(){
-  const s={};
+  const s={...(SETTINGS||{})};
   for(const k of FIELDS){
     const el=$(k); if(!el) continue;
     s[k]=el.type==="checkbox"?el.checked:(el.type==="number"?Number(el.value):el.value);
@@ -341,11 +352,22 @@ function syncBasin(){
   const on=$("BasinEnabled").checked;
   $("KvQuant").disabled=on;
   ["BasinResident","BasinCap","BasinIndex","BasinKvQuant"].forEach(id=>$(id).disabled=!on);
+  if(on) $("KvResident").checked=false;
+  $("KvResident").disabled=on;
   const auto=$("RamExpertsAuto").checked;
   $("RamExpertsMib").disabled=auto;
+  syncVision();
+}
+function syncVision(){
+  const on=$("VisionEnabled").checked;
+  ["VisionMmproj","VisionDevice","VisionMaxTokens"].forEach(id=>$(id).disabled=!on);
 }
 $("BasinEnabled").addEventListener("change",syncBasin);
 $("RamExpertsAuto").addEventListener("change",syncBasin);
+$("VisionEnabled").addEventListener("change",syncVision);
+$("KvResident").addEventListener("change",function(){
+  if(this.checked){ $("BasinEnabled").checked=false; syncBasin(); }
+});
 
 function applyPreset(){
   const v=$("ctxPreset").value; if(v) $("Context").value=v;
@@ -511,16 +533,43 @@ function openTest(){
   $("modalTitle").textContent="Тест генерации";
   $("modalBody").innerHTML=`
     <div class="row"><label>Запрос</label><textarea id="testPrompt">Ответь одним коротким предложением по-русски: что такое языковая модель?</textarea></div>
-    <div class="row"><label>Максимум токенов</label><input id="testMax" type="number" value="128" min="1" max="2048"></div>
-    <div class="actions"><button class="primary" onclick="runTest()">Отправить</button></div>
+    <div class="row"><label>Максимум токенов</label><input id="testMax" type="number" value="256" min="1" max="2048"></div>
+    <div class="row"><label>Картинка (необязательно)</label><input id="testImage" type="file" accept="image/*"></div>
+    <div class="row"><label>Инструменты</label><label class="small muted"><input id="testTools" type="checkbox"> проверить вызов get_weather</label></div>
+    <div class="actions"><button class="primary" onclick="runTest()">Отправить</button>
+      <button onclick="runToolTest()">Тест инструментов</button></div>
     <div id="testOut" class="pre" style="margin-top:10px">Ответ появится здесь.</div>`;
   $("modal").classList.add("show");
 }
+function readImage(file){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>resolve(r.result);
+    r.onerror=()=>reject(new Error("Не удалось прочитать файл"));
+    r.readAsDataURL(file);
+  });
+}
+function runToolTest(){
+  $("testPrompt").value="What is the weather in Moscow? Use the get_weather tool.";
+  $("testTools").checked=true;
+  $("testMax").value=256;
+  runTest();
+}
 async function runTest(){
   const out=$("testOut"); out.textContent="Запрос выполняется…";
-  const r=await api("/api/test",{prompt:$("testPrompt").value,max_tokens:Number($("testMax").value)});
+  let image="";
+  const f=$("testImage").files[0];
+  if(f){
+    if(f.size>25*1024*1024){ out.textContent="Ошибка: картинка больше 25 МБ."; return; }
+    image=await readImage(f);
+  }
+  const r=await api("/api/test",{prompt:$("testPrompt").value,max_tokens:Number($("testMax").value),
+                                 image:image,tools:$("testTools").checked});
   if(!r.ok){ out.textContent="Ошибка: "+(r.error||""); return; }
-  out.textContent=(r.content||"(пусто)")+`\n\nПромпт: ${r.prompt_tokens} · выход: ${r.completion_tokens} · ${r.seconds} с · ${r.tok_s?Number(r.tok_s).toFixed(1):"—"} ток/с`;
+  let body="";
+  if(r.tool_calls && r.tool_calls.length) body="ВЫЗОВ ИНСТРУМЕНТА:\n"+JSON.stringify(r.tool_calls,null,2);
+  else body=r.content||"(пусто)";
+  out.textContent=body+`\n\nПромпт: ${r.prompt_tokens} · выход: ${r.completion_tokens} · ${r.seconds} с · ${r.tok_s?Number(r.tok_s).toFixed(1):"—"} ток/с`;
 }
 function clearLogs(){ $("logs").textContent=""; LOG_SEQ=0; }
 function closeModal(){ $("modal").classList.remove("show"); }

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 APP_NAME="PolyStrata Launcher"
-VERSION="1.0.0"
+VERSION="1.0.2"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGE_ROOT="$(cd "$HERE/../.." && pwd)"
 
@@ -155,19 +155,25 @@ EXPERT_PROFILE="$HOME/polystrata/PolyStrata-data/packs/qwen4-qwen4-35b-a3b-q4_k_
 
 export PS_ENGINE="$FOUND_ENGINE" PS_MODEL="$MODEL_PATH" PS_EXPERT="$EXPERT_PROFILE" PS_CONFIG="$PREFIX/config/launcher.json"
 python3 - <<'PY'
-import json, os
+import glob, json, os
+model = os.environ.get("PS_MODEL", "")
+mmprojs = sorted(glob.glob(os.path.join(os.path.dirname(model), "mmproj*.gguf"))) if model else []
+mmproj = next((p for p in mmprojs if "bf16" in os.path.basename(p).lower()), mmprojs[0] if mmprojs else "")
 cfg = {
     "Version": 1,
     "EngineDir": os.environ.get("PS_ENGINE", ""),
-    "ModelPath": os.environ.get("PS_MODEL", ""),
-    "DisplayName": os.path.basename(os.environ.get("PS_MODEL", "")).replace(".gguf", "") if os.environ.get("PS_MODEL") else "",
+    "ModelPath": model,
+    "DisplayName": os.path.basename(model).replace(".gguf", "") if model else "",
     "Context": 524288, "Threads": 0, "PleMode": "direct", "KvQuant": "fp16",
-    "BasinEnabled": False, "BasinResident": 2048, "BasinCap": 8,
+    "KvResident": False,
+    "BasinEnabled": True, "BasinResident": 2048, "BasinCap": 8,
     "BasinIndex": "quest", "BasinKvQuant": "int8",
     "ColdLut": False, "ColdQ2Lut": False,
     "RamExpertsAuto": True, "RamExpertsMib": -1,
     "VramPool": False, "VramReserveMib": 0, "RamReserveMib": 0,
     "ExpertProfile": os.environ.get("PS_EXPERT", ""),
+    "VisionEnabled": bool(mmproj), "VisionMmproj": mmproj,
+    "VisionDevice": "cpu", "VisionMaxTokens": 0,
     "Mtp": True, "Window": 8, "PromptBatch": 1024, "Parallel": 1,
     "Port": 8080, "ApiMonitor": True, "ExtraArgs": "", "LastProfile": "Стандартный",
 }

@@ -41,8 +41,8 @@ git push -u origin main
 GitHub Release с zip/tar и контрольными суммами.
 
 ```powershell
-git tag -a v1.0.1 -m "PolyStrata Launcher 1.0.1"
-git push origin v1.0.1
+git tag -a v1.0.2 -m "PolyStrata Launcher 1.0.2"
+git push origin v1.0.2
 ```
 
 Вручную:
@@ -50,11 +50,11 @@ git push origin v1.0.1
 ```powershell
 .\build.ps1
 .\package.ps1
-gh release create v1.0.1 `
-  dist\PolyStrata-Launcher-1.0.1-win-x64.zip `
-  dist\PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz `
+gh release create v1.0.2 `
+  dist\PolyStrata-Launcher-1.0.2-win-x64.zip `
+  dist\PolyStrata-Launcher-1.0.2-linux-x86_64.tar.gz `
   dist\SHA256SUMS.txt `
-  --title "PolyStrata Launcher 1.0.1" `
+  --title "PolyStrata Launcher 1.0.2" `
   --generate-notes
 ```
 

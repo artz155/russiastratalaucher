@@ -10,7 +10,7 @@
 )
 $ErrorActionPreference = "Stop"
 $appName = "PolyStrata Launcher"
-$version = "1.0.1"
+$version = "1.0.2"
 
 function Write-Step([string]$t) { Write-Host ""; Write-Host ("== " + $t + " ==") -ForegroundColor Cyan }
 function Write-Ok([string]$t) { Write-Host ("  OK  " + $t) -ForegroundColor Green }
@@ -134,6 +134,17 @@ if (-not (Test-Path $configPath) -or $Force) {
     if (-not (Test-Path $expert)) { $expert = "" }
     $display = ""
     if ($modelPath) { $display = [System.IO.Path]::GetFileName($modelPath).Replace(".gguf", "") -replace "-00001-of-.*", "" }
+    $mmproj = ""
+    if ($modelPath) {
+        $dir = Split-Path $modelPath -Parent
+        if (Test-Path $dir) {
+            $files = @(Get-ChildItem $dir -Filter "mmproj*.gguf" -ErrorAction SilentlyContinue)
+            if ($files.Count -gt 0) {
+                $bf = $files | Where-Object { $_.Name -match "BF16" } | Select-Object -First 1
+                $mmproj = if ($bf) { $bf.FullName } else { $files[0].FullName }
+            }
+        }
+    }
     $cfg = [ordered]@{
         Version = 1
         EngineDir = $foundEngine
@@ -143,7 +154,8 @@ if (-not (Test-Path $configPath) -or $Force) {
         Threads = 0
         PleMode = "direct"
         KvQuant = "fp16"
-        BasinEnabled = $false
+        KvResident = $false
+        BasinEnabled = $true
         BasinResident = 2048
         BasinCap = 8
         BasinIndex = "quest"
@@ -156,6 +168,10 @@ if (-not (Test-Path $configPath) -or $Force) {
         VramReserveMib = 0
         RamReserveMib = 0
         ExpertProfile = $expert
+        VisionEnabled = [bool]$mmproj
+        VisionMmproj = $mmproj
+        VisionDevice = "cpu"
+        VisionMaxTokens = 0
         Mtp = $true
         Window = 8
         PromptBatch = 1024

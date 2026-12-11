@@ -24,7 +24,7 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 PROFILES_DIR = ROOT / "profiles"
@@ -48,7 +48,8 @@ DEFAULTS = {
     "Threads": 0,
     "PleMode": "direct",
     "KvQuant": "fp16",
-    "BasinEnabled": False,
+    "KvResident": False,
+    "BasinEnabled": True,
     "BasinResident": 2048,
     "BasinCap": 8,
     "BasinIndex": "quest",
@@ -61,6 +62,10 @@ DEFAULTS = {
     "VramReserveMib": 0,
     "RamReserveMib": 0,
     "ExpertProfile": "",
+    "VisionEnabled": True,
+    "VisionMmproj": "",
+    "VisionDevice": "cpu",
+    "VisionMaxTokens": 0,
     "Mtp": True,
     "Window": 8,
     "PromptBatch": 1024,
@@ -364,6 +369,22 @@ def model_size_gb(path: str) -> float:
         return 0.0
 
 
+def find_mmproj(model_path: str) -> str:
+    try:
+        if not model_path:
+            return ""
+        d = Path(model_path).parent
+        if not d.exists():
+            return ""
+        found = sorted(d.glob("mmproj*.gguf"))
+        for p in found:
+            if "bf16" in p.name.lower():
+                return str(p)
+        return str(found[0]) if found else ""
+    except Exception:
+        return ""
+
+
 # ------------------------------------------------------------------ settings
 def load_settings() -> dict:
     ensure_dirs()
@@ -375,6 +396,12 @@ def load_settings() -> dict:
         s["DisplayName"] = ""
         if s["ModelPath"]:
             s["DisplayName"] = re.sub(r"-00001-of-.*$", "", Path(s["ModelPath"]).stem)
+        s["VisionMmproj"] = find_mmproj(s["ModelPath"])
+        s["VisionEnabled"] = bool(s["VisionMmproj"])
+        s["VisionDevice"] = "cpu"
+        s["KvResident"] = False
+        s["BasinEnabled"] = True
+        s["BasinResident"] = 2048
         s["ExpertProfile"] = str(Path(DEFAULT_PACK) / "expert-profile.txt")
         if not Path(s["ExpertProfile"]).exists():
             s["ExpertProfile"] = ""
@@ -402,6 +429,14 @@ def normalize(s: dict) -> dict:
     s["RamExpertsMib"] = int(s.get("RamExpertsMib", -1) or -1)
     s["RamReserveMib"] = max(0, int(s.get("RamReserveMib", 0) or 0))
     s["VramReserveMib"] = max(0, int(s.get("VramReserveMib", 0) or 0))
+    s["VisionDevice"] = "gpu" if s.get("VisionDevice") == "gpu" else "cpu"
+    s["VisionMaxTokens"] = max(0, min(16384, int(s.get("VisionMaxTokens", 0) or 0)))
+    if not s.get("VisionMmproj"):
+        s["VisionMmproj"] = find_mmproj(s.get("ModelPath", ""))
+    if not s.get("EngineDir"):
+        s["EngineDir"] = DEFAULT_ENGINE
+    if s.get("BasinEnabled"):
+        s["KvResident"] = False
     return s
 
 
@@ -509,8 +544,13 @@ def build(s: dict, hw: dict):
                  "--basinkv-kv-quant", s["BasinKvQuant"]]
         if s.get("KvQuant", "fp16") != "fp16":
             warnings.append("BasinKV несовместим с --kv: квантизация KV пропущена.")
-    elif s.get("KvQuant", "fp16") != "fp16":
-        args += ["--kv", s["KvQuant"]]
+        if s.get("KvResident"):
+            warnings.append("BasinKV уже держит историю в RAM; --kv-resident пропущен.")
+    else:
+        if s.get("KvResident"):
+            args += ["--kv-resident", "1"]
+        if s.get("KvQuant", "fp16") != "fp16":
+            args += ["--kv", s["KvQuant"]]
     if s.get("VramPool"):
         args.append("--vram-pool")
     if int(s["VramReserveMib"]) > 0:
@@ -557,6 +597,20 @@ def build(s: dict, hw: dict):
         "open_browser": False,
     }
     cmd = f'{python} {server} --engine strata --config {ACTIVE_FILE} --port {s["Port"]}'
+    if s.get("VisionEnabled"):
+        vision_exe = engine / "engine-poly" / ("strata-vision.exe" if IS_WINDOWS else "strata-vision")
+        if not vision_exe.exists():
+            warnings.append(f"Энкодер зрения не найден: {vision_exe}")
+        elif not s.get("VisionMmproj") or not Path(s["VisionMmproj"]).exists():
+            warnings.append(f"Файл mmproj не найден: {s.get('VisionMmproj', '')}")
+        else:
+            v = {"exe": str(vision_exe), "mmproj": s["VisionMmproj"], "model": model,
+                 "gpu": s.get("VisionDevice") == "gpu"}
+            if int(s.get("VisionMaxTokens", 0) or 0) > 0:
+                v["max_tokens"] = int(s["VisionMaxTokens"])
+            cfg["vision"] = v
+            if v["gpu"]:
+                warnings.append("Зрение на GPU занимает VRAM; на 8 ГБ лучше CPU.")
     return cfg, args, warnings, cmd
 
 
@@ -621,6 +675,10 @@ def advise(hw: dict, s: dict):
         notes.append("На 32 ГБ не включайте --cold-lut и --lock-experts: PLE-шард должен остаться в кэше ОС.")
     if basin:
         notes.append("BasinKV несовместим с --kv и --kv-resident.")
+    if s.get("KvResident"):
+        notes.append("Контекст в RAM (--kv-resident 1): VRAM свободнее, но длинный контекст медленнее.")
+    if s.get("VisionEnabled"):
+        notes.append("Зрение: " + ("GPU-энкодер (быстрее, занимает VRAM)" if s.get("VisionDevice") == "gpu" else "CPU-энкодер (экономит VRAM)"))
     return {
         "quant": q, "ram_floor_gb": floor, "context": ctx, "kv": kv, "basinkv": basin,
         "basinkv_index": basin_index, "basinkv_kv_quant": basin_quant, "vram_pool": pool,
@@ -977,12 +1035,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             data = {}
         if path == "/api/settings":
-            SETTINGS = normalize(data.get("settings", data))
+            SETTINGS = normalize({**SETTINGS, **(data.get("settings") or data)})
             save_settings(SETTINGS)
             self._json({"ok": True, "settings": SETTINGS})
             return
         if path == "/api/start":
-            SETTINGS = normalize(data.get("settings", SETTINGS))
+            SETTINGS = normalize({**SETTINGS, **(data.get("settings") or {})})
             save_settings(SETTINGS)
             ok, err = RUNNER.start(SETTINGS)
             self._json({"ok": ok, "error": err})
@@ -1031,19 +1089,37 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/test":
             prompt = (data.get("prompt") or "Ответь одним коротким предложением по-русски.").strip()
             max_tokens = int(data.get("max_tokens", 96) or 96)
+            image = data.get("image") or ""
+            content = prompt
+            if image:
+                content = [{"type": "text", "text": prompt},
+                           {"type": "image_url", "image_url": {"url": image}}]
+            payload_obj = {"messages": [{"role": "user", "content": content}],
+                           "max_tokens": max_tokens, "temperature": 0.2, "stream": False}
+            if data.get("tools"):
+                payload_obj["tools"] = [{
+                    "type": "function",
+                    "function": {
+                        "name": "get_weather",
+                        "description": "Get the current weather for a city",
+                        "parameters": {"type": "object",
+                                       "properties": {"city": {"type": "string", "description": "City name"}},
+                                       "required": ["city"]}}}]
+                payload_obj["tool_choice"] = "auto"
+            payload = json.dumps(payload_obj).encode()
             url = f"http://127.0.0.1:{RUNNER.port}/v1/chat/completions"
-            payload = json.dumps({"messages": [{"role": "user", "content": prompt}],
-                                  "max_tokens": max_tokens, "temperature": 0.2, "stream": False}).encode()
             t0 = time.time()
             try:
                 req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=900) as r:
                     ans = json.loads(r.read().decode("utf-8", "replace"))
                 msg = ans.get("choices", [{}])[0].get("message", {})
-                content = msg.get("content") or msg.get("reasoning_content") or ""
+                content_out = msg.get("content") or msg.get("reasoning_content") or ""
+                tool_calls = msg.get("tool_calls") or []
                 usage = ans.get("usage", {})
                 timings = ans.get("timings", {})
-                self._json({"ok": True, "content": content, "seconds": round(time.time() - t0, 1),
+                self._json({"ok": True, "content": content_out, "tool_calls": tool_calls,
+                            "seconds": round(time.time() - t0, 1),
                             "prompt_tokens": usage.get("prompt_tokens"),
                             "completion_tokens": usage.get("completion_tokens"),
                             "tok_s": timings.get("predicted_per_second")})

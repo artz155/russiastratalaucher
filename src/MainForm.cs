@@ -38,7 +38,11 @@ public class MainForm : Form
     private TextBox textModel, textDisplay, textExpert, textExtra, textCommand;
     private NumericUpDown numContext, numThreads, numBatch, numParallel, numWindow, numPort,
         numBasinResident, numBasinCap, numRamExperts, numRamReserve, numVramReserve;
-    private SwitchBox swBasin, swCold, swColdQ2, swRamAuto, swVramPool, swMtp, swApiMonitor;
+    private SwitchBox swBasin, swCold, swColdQ2, swRamAuto, swVramPool, swMtp, swApiMonitor,
+        swKvResident, swVision;
+    private TextBox textVisionMmproj;
+    private ComboBox comboVisionDevice;
+    private NumericUpDown numVisionMaxTokens;
     private Label lblThreadsHint, lblCtxHint, lblPleHint, lblBasinHint, lblRamHint, lblCmdWarn;
     private Label lblCpu, lblGpu, lblRamText, lblVramText, lblDisk;
     private MiniBar barRam, barVram;
@@ -367,6 +371,23 @@ public class MainForm : Form
         FlatButton defaultExpert = new FlatButton { Text = "Профиль из комплекта", Width = 176, Height = 26 };
         AddButtonRow(flow, defaultExpert);
 
+        // ----- context in RAM, vision, tools
+        AddSection(flow, "Контекст в RAM, зрение и инструменты");
+        swKvResident = new SwitchBox();
+        AddCheckRow(flow, "Контекст в оперативной памяти (--kv-resident)", swKvResident);
+        AddHint(flow, "KV-кэш почти целиком живёт в RAM и стримится по PCIe, освобождая VRAM под экспертов. Медленнее на длинном контексте; для 8 ГБ это разумный размен. Несовместимо с BasinKV.");
+        swVision = new SwitchBox();
+        AddCheckRow(flow, "Модель видит картинки (mmproj)", swVision);
+        textVisionMmproj = Input();
+        FlatButton browseVision = new FlatButton { Text = "Обзор…", Width = 96, Height = 26 };
+        AddRowPair(flow, "Файл mmproj", textVisionMmproj, browseVision);
+        comboVisionDevice = new DarkCombo { Height = 26 };
+        comboVisionDevice.Items.AddRange(new object[] { "CPU — экономит VRAM (рекомендуется для 8 ГБ)", "GPU — быстрее, занимает VRAM" });
+        AddRow(flow, "Энкодер зрения", comboVisionDevice);
+        numVisionMaxTokens = Num(0, 16384, 64, 0);
+        AddRow(flow, "Лимит токенов картинки (0 = авто)", numVisionMaxTokens);
+        AddHint(flow, "Зрение включает strata-vision и секцию vision в active.json. CPU-энкодер стартует с первой картинкой и освобождает RAM после простоя; GPU-энкодер быстрее, но на 8 ГБ отнимает VRAM. Вызов инструментов (tools) поддерживается API всегда — проверьте кнопкой «Тест инструментов» на вкладке «Мониторинг».");
+
         // ----- mtp & api
         AddSection(flow, "MTP и API");
         swMtp = new SwitchBox();
@@ -462,6 +483,20 @@ public class MainForm : Form
             textExpert.Text = Path.Combine(Paths.DefaultPackDir, "expert-profile.txt");
             RefreshCommand();
         };
+        swKvResident.CheckedChanged += delegate
+        {
+            if (swKvResident.Checked) swBasin.Checked = false;
+            RefreshCommand();
+        };
+        swVision.CheckedChanged += delegate { VisionToggled(); RefreshCommand(); };
+        textVisionMmproj.TextChanged += delegate { RefreshCommand(); };
+        browseVision.Click += delegate
+        {
+            using (OpenFileDialog d = new OpenFileDialog { Filter = "mmproj (*.gguf)|*.gguf|Все файлы (*.*)|*.*", Title = "Энкодер зрения (mmproj)" })
+                if (d.ShowDialog(this) == DialogResult.OK) { textVisionMmproj.Text = d.FileName; RefreshCommand(); }
+        };
+        comboVisionDevice.SelectedIndexChanged += delegate { RefreshCommand(); };
+        numVisionMaxTokens.ValueChanged += delegate { RefreshCommand(); };
         swMtp.CheckedChanged += delegate { RefreshCommand(); };
         numWindow.ValueChanged += delegate { RefreshCommand(); };
         numPort.ValueChanged += delegate { RefreshCommand(); };
@@ -926,6 +961,12 @@ public class MainForm : Form
         SetNum(numRamReserve, settings.RamReserveMib);
         SetNum(numVramReserve, settings.VramReserveMib);
         textExpert.Text = settings.ExpertProfile;
+        swKvResident.Checked = settings.KvResident;
+        swVision.Checked = settings.VisionEnabled;
+        textVisionMmproj.Text = settings.VisionMmproj;
+        comboVisionDevice.SelectedIndex = settings.VisionDevice == "gpu" ? 1 : 0;
+        SetNum(numVisionMaxTokens, settings.VisionMaxTokens);
+        VisionToggled();
         swMtp.Checked = settings.Mtp;
         SetNum(numWindow, settings.Window);
         SetNum(numPort, settings.Port);
@@ -962,6 +1003,7 @@ public class MainForm : Form
         settings.PleMode = comboPle.SelectedIndex == 2 ? "direct" : comboPle.SelectedIndex == 1 ? "ram" : "auto";
         string[] kv = new string[] { "fp16", "q8_0", "q4_0", "nvfp4" };
         settings.KvQuant = kv[Math.Max(0, comboKv.SelectedIndex)];
+        settings.KvResident = swKvResident.Checked;
         settings.BasinEnabled = swBasin.Checked;
         settings.BasinResident = (int)numBasinResident.Value;
         settings.BasinCap = (int)numBasinCap.Value;
@@ -975,6 +1017,10 @@ public class MainForm : Form
         settings.RamReserveMib = (int)numRamReserve.Value;
         settings.VramReserveMib = (int)numVramReserve.Value;
         settings.ExpertProfile = textExpert.Text.Trim();
+        settings.VisionEnabled = swVision.Checked;
+        settings.VisionMmproj = textVisionMmproj.Text.Trim();
+        settings.VisionDevice = comboVisionDevice.SelectedIndex == 1 ? "gpu" : "cpu";
+        settings.VisionMaxTokens = (int)numVisionMaxTokens.Value;
         settings.Mtp = swMtp.Checked;
         settings.Window = (int)numWindow.Value;
         settings.Port = (int)numPort.Value;
@@ -993,7 +1039,20 @@ public class MainForm : Form
         numBasinCap.Enabled = on;
         comboBasinIndex.Enabled = on;
         comboBasinKv.Enabled = on;
-        if (on) comboKv.SelectedIndex = 0;
+        if (on)
+        {
+            comboKv.SelectedIndex = 0;
+            swKvResident.Checked = false;
+        }
+        swKvResident.Enabled = !on;
+    }
+
+    private void VisionToggled()
+    {
+        bool on = swVision.Checked;
+        textVisionMmproj.Enabled = on;
+        comboVisionDevice.Enabled = on;
+        numVisionMaxTokens.Enabled = on;
     }
 
     // ------------------------------------------------------------------ refresh
@@ -1031,6 +1090,10 @@ public class MainForm : Form
         sb.AppendLine();
         sb.AppendLine("Аргументы движка (" + b.Args.Count + "):");
         sb.AppendLine(FormatArgs(b.Args));
+        string ctxMode = settings.BasinEnabled ? "BasinKV (RAM)" : (settings.KvResident ? "RAM (--kv-resident 1)" : "VRAM");
+        string visionMode = settings.VisionEnabled ? (settings.VisionDevice == "gpu" ? "GPU" : "CPU") : "выкл";
+        sb.AppendLine();
+        sb.AppendLine("Контекст: " + ctxMode + " · Зрение: " + visionMode + " · Инструменты: API (tools)");
         if (b.Warnings.Count > 0)
         {
             sb.AppendLine();

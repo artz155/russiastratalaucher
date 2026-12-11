@@ -35,7 +35,8 @@
 | Потоки CPU | `Threads` | `0` (авто, 70 % логических) | `--threads` |
 | PLE | `PleMode` | `direct` | `--ple-direct` |
 | Квантизация KV | `KvQuant` | `fp16` | `--kv` |
-| BasinKV | `BasinEnabled` | `false` | `--basinkv` |
+| Контекст в RAM (`--kv-resident 1`) | `KvResident` | `false` | `--kv-resident 1` |
+| BasinKV | `BasinEnabled` | `true` | `--basinkv` |
 | BasinKV hot-slab | `BasinResident` | `2048` | `--basinkv-resident` |
 | BasinKV cold blocks | `BasinCap` | `8` | `--basinkv-cap` |
 | BasinKV index | `BasinIndex` | `quest` | `--basinkv-index` |
@@ -48,6 +49,10 @@
 | Резерв VRAM, МБ | `VramReserveMib` | `0` (авто движка) | `--vram-reserve-mib` |
 | Резерв RAM, МБ | `RamReserveMib` | `0` (авто движка) | влияет на авто-расчёт кэша экспертов |
 | Профиль экспертов | `ExpertProfile` | профиль из комплекта Qwen4 | `--expert-profile` |
+| Зрение | `VisionEnabled` | `true`, если рядом есть `mmproj*.gguf` | секция `vision` в `active.json` |
+| Файл mmproj | `VisionMmproj` | `mmproj-BF16.gguf` рядом с моделью | `vision.mmproj` |
+| Энкодер зрения | `VisionDevice` | `cpu` | `vision.gpu` (`true` для GPU) |
+| Лимит токенов картинки | `VisionMaxTokens` | `0` (авто: CPU 300, GPU 1024) | `vision.max_tokens` |
 | MTP | `Mtp` | `true` | `false` → `--no-draft` + `"mtp": false` |
 | Окно MTP | `Window` | `8` | `--window` |
 | Размер батча промпта | `PromptBatch` | `1024` | `--prompt-batch` |
@@ -137,6 +142,36 @@
 **Несовместимости:** BasinKV нельзя сочетать с `--kv` и `--kv-resident` (и с `--kv-whole`).
 BasinKV поддерживает одну последовательность: `--batch 0` (параллельные запросы несовместимы).
 BasinKV работает на CUDA/HIP для `qwen35moe`, `clover_moe`, `qwen4exp`, `inkling2`, не на Metal.
+
+**Что выбрать для контекста в RAM.** На RTX 4060 8 ГБ и контексте 512K проверены два режима:
+
+| Режим | Что делает | Скорость (замер) |
+|---|---|---|
+| BasinKV (`--basinkv`) | hot-slab в VRAM, холодная история в RAM; лучшее качество/скорость на длинном контексте | **15,2 ток/с** |
+| Точный `--kv-resident 1` | почти весь KV стримится из RAM по PCIe, без разрежения | 7,2 ток/с |
+
+Новый профиль по умолчанию включает BasinKV. `--kv-resident 1` полезен, если нужен точный KV без разрежения и скорость не критична. Оба режима освобождают VRAM под экспертов; `KvQuant = q8_0/q4_0` дополнительно уменьшает объём KV в RAM, но BasinKV несовместим с `--kv`.
+
+### 3.4.1. Зрение (mmproj) и инструменты (tools)
+
+Секция `vision` в `active.json` включает энкодер картинок:
+
+```json
+"vision": {
+  "exe": "…\\engine-poly\\strata-vision.exe",
+  "mmproj": "…\\mmproj-BF16.gguf",
+  "model": "…\\Qwen4-…-00001-of-00002.gguf",
+  "gpu": false,
+  "max_tokens": 300
+}
+```
+
+- **CPU-энкодер** (`"gpu": false`) рекомендован для 8 ГБ: стартует с первой картинкой, после 120 с простоя освобождает RAM; на первом кадре 16–25 с.
+- **GPU-энкодер** (`"gpu": true`) быстрее, но занимает VRAM; на 8 ГБ может вытеснить экспертов.
+- `max_tokens` ограничивает число визуальных токенов; `0`/отсутствие — авто (CPU 300, GPU 1024).
+- API принимает OpenAI-части `image_url` (data URL, http(s) или локальный путь) и Anthropic image-блоки. В интерфейсе — «Картинка» в тесте генерации.
+
+**Инструменты** настраивать в конфиге не нужно: передайте `tools` в `/v1/chat/completions`, сервер вернёт `finish_reason: "tool_calls"` и `message.tool_calls`. В лаунчере есть демо `get_weather` (кнопка «Тест инструментов»). Для Qwen4 включён разбор tool-call разметки; `STRATA_TOOL_MARKUP_RETRY=0` отключает повтор при битой разметке.
 
 ### 3.5. PLE, Cold LUT и дисковые кэши
 

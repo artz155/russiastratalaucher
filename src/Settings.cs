@@ -43,6 +43,7 @@ public class LauncherSettings
     public int Threads = 0;
     public string PleMode = "direct";          // auto | ram | direct
     public string KvQuant = "fp16";            // fp16 | q8_0 | q4_0 | nvfp4
+    public bool KvResident = false;            // exact KV streaming from host RAM (--kv-resident 1)
     public bool BasinEnabled = false;
     public int BasinResident = 2048;
     public int BasinCap = 8;
@@ -56,6 +57,10 @@ public class LauncherSettings
     public int VramReserveMib = 0;
     public int RamReserveMib = 0;
     public string ExpertProfile = "";
+    public bool VisionEnabled = true;
+    public string VisionMmproj = "";
+    public string VisionDevice = "cpu";        // cpu | gpu
+    public int VisionMaxTokens = 0;            // 0 = default of the reader
     public bool Mtp = true;
     public int Window = 8;
     public int PromptBatch = 1024;
@@ -108,6 +113,15 @@ public class LauncherSettings
         s.EngineDir = Paths.DefaultEngineDir;
         s.ModelPath = ModelLibrary.FindPreferred();
         s.DisplayName = ModelLibrary.DisplayNameOf(s.ModelPath);
+        s.VisionMmproj = ModelLibrary.FindMmproj(s.ModelPath);
+        s.VisionEnabled = !string.IsNullOrEmpty(s.VisionMmproj);
+        s.VisionDevice = "cpu";
+        s.KvResident = false;
+        s.BasinEnabled = true;
+        s.BasinResident = 2048;
+        s.BasinCap = 8;
+        s.BasinIndex = "quest";
+        s.BasinKvQuant = "int8";
         s.ExpertProfile = Path.Combine(Paths.DefaultPackDir, "expert-profile.txt");
         if (!File.Exists(s.ExpertProfile)) s.ExpertProfile = "";
 
@@ -156,6 +170,8 @@ public class LauncherSettings
         s.Parallel = 1;
         s.ModelPath = ModelLibrary.FindPreferred();
         s.DisplayName = ModelLibrary.DisplayNameOf(s.ModelPath);
+        s.VisionMmproj = ModelLibrary.FindMmproj(s.ModelPath);
+        s.VisionEnabled = !string.IsNullOrEmpty(s.VisionMmproj);
         s.Normalize();
         return s;
     }
@@ -186,6 +202,12 @@ public class LauncherSettings
         if (string.IsNullOrEmpty(KvQuant)) KvQuant = "fp16";
         if (string.IsNullOrEmpty(BasinIndex)) BasinIndex = "quest";
         if (string.IsNullOrEmpty(BasinKvQuant)) BasinKvQuant = "int8";
+        if (string.IsNullOrEmpty(VisionDevice)) VisionDevice = "cpu";
+        if (VisionDevice != "gpu") VisionDevice = "cpu";
+        if (VisionMaxTokens < 0) VisionMaxTokens = 0;
+        if (VisionMaxTokens > 16384) VisionMaxTokens = 16384;
+        if (string.IsNullOrEmpty(VisionMmproj)) VisionMmproj = ModelLibrary.FindMmproj(ModelPath);
+        if (BasinEnabled) KvResident = false;
         if (PromptBatch < 0) PromptBatch = 0;
         if (string.IsNullOrEmpty(EngineDir)) EngineDir = Paths.DefaultEngineDir;
     }
@@ -266,6 +288,22 @@ public static class ModelLibrary
     public static bool IsSplitFirstShard(string path)
     {
         return Path.GetFileName(path).IndexOf("00001-of-", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    public static string FindMmproj(string modelPath)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(modelPath)) return "";
+            string dir = Path.GetDirectoryName(modelPath);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return "";
+            string[] files = Directory.GetFiles(dir, "mmproj*.gguf");
+            if (files.Length == 0) return "";
+            foreach (string f in files)
+                if (Path.GetFileName(f).IndexOf("BF16", StringComparison.OrdinalIgnoreCase) >= 0) return f;
+            return files[0];
+        }
+        catch { return ""; }
     }
 
     public static string SiblingShard(string path, int index)
@@ -387,10 +425,12 @@ public static class ArgBuilder
             a.Add("--basinkv-index"); a.Add(s.BasinIndex);
             a.Add("--basinkv-kv-quant"); a.Add(s.BasinKvQuant);
             if (s.KvQuant != "fp16") r.Warnings.Add("BasinKV несовместим с --kv: квантизация KV-кэша пропущена.");
+            if (s.KvResident) r.Warnings.Add("BasinKV уже держит историю в RAM; --kv-resident пропущен.");
         }
-        else if (s.KvQuant != "fp16")
+        else
         {
-            a.Add("--kv"); a.Add(s.KvQuant);
+            if (s.KvResident) { a.Add("--kv-resident"); a.Add("1"); }
+            if (s.KvQuant != "fp16") { a.Add("--kv"); a.Add(s.KvQuant); }
         }
 
         if (s.VramPool) a.Add("--vram-pool");
@@ -452,6 +492,27 @@ public static class ArgBuilder
         cfg["mtp"] = s.Mtp;
         cfg["parallel"] = s.Parallel;
         cfg["open_browser"] = false;
+
+        if (s.VisionEnabled)
+        {
+            string visionExe = Path.Combine(s.EngineDir, "engine-poly", "strata-vision.exe");
+            if (!File.Exists(visionExe))
+                r.Warnings.Add("Энкодер зрения не найден: " + visionExe);
+            else if (string.IsNullOrEmpty(s.VisionMmproj) || !File.Exists(s.VisionMmproj))
+                r.Warnings.Add("Файл mmproj для зрения не найден: " + s.VisionMmproj);
+            else
+            {
+                Dictionary<string, object> v = new Dictionary<string, object>();
+                v["exe"] = visionExe;
+                v["mmproj"] = s.VisionMmproj;
+                v["model"] = s.ModelPath;
+                v["gpu"] = s.VisionDevice == "gpu";
+                if (s.VisionMaxTokens > 0) v["max_tokens"] = s.VisionMaxTokens;
+                cfg["vision"] = v;
+                if (s.VisionDevice == "gpu")
+                    r.Warnings.Add("Зрение на GPU занимает VRAM; на 8 ГБ лучше CPU.");
+            }
+        }
         return r;
     }
 

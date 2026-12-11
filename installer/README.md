@@ -16,7 +16,7 @@
 
 ### Установка
 
-1. Распакуйте пакет `PolyStrata-Launcher-1.0.1-win-x64.zip`.
+1. Распакуйте пакет `PolyStrata-Launcher-1.0.2-win-x64.zip`.
 2. Запустите **`installer\windows\install.cmd`** (или `install.ps1`).
 3. Установщик сам:
    - проверит ОС, .NET 4.8, CPU/RAM, GPU и драйвер;
@@ -58,8 +58,8 @@
 ### Установка
 
 ```bash
-tar -xzf PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz
-cd PolyStrata-Launcher-1.0.1-linux-x86_64
+tar -xzf PolyStrata-Launcher-1.0.2-linux-x86_64.tar.gz
+cd PolyStrata-Launcher-1.0.2-linux-x86_64
 bash installer/linux/install.sh
 ```
 

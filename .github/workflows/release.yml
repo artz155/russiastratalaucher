@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Тег релиза (например, v1.0.1)"
+        description: "Тег релиза (например, v1.0.2)"
         required: true
 
 permissions:
@@ -35,6 +35,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          $ver = $tag.TrimStart("v")
           $files = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".zip", ".gz" } | ForEach-Object { $_.FullName }
           $sums = (Resolve-Path "dist\SHA256SUMS.txt").Path
-          gh release create $tag $files $sums --title "PolyStrata Launcher $tag" --generate-notes
+          $notes = "docs\RELEASE_NOTES_$ver.md"
+          if (Test-Path $notes) {
+            gh release create $tag $files $sums --title "PolyStrata Launcher $tag" --notes-file $notes
+          } else {
+            gh release create $tag $files $sums --title "PolyStrata Launcher $tag" --generate-notes
+          }

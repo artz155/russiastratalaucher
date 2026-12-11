@@ -13,7 +13,7 @@
   <a href="https://github.com/artz155/russiastratalaucher/actions/workflows/build.yml">
     <img src="https://github.com/artz155/russiastratalaucher/actions/workflows/build.yml/badge.svg" alt="build">
   </a>
-  <img src="https://img.shields.io/badge/version-1.0.1-4f8cff?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.2-4f8cff?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-3dd68c?style=flat-square" alt="license">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-4f8cff?style=flat-square" alt="platform">
   <img src="https://img.shields.io/badge/PolyStrata-0.2.20--poly.12-a78bfa?style=flat-square" alt="PolyStrata">
@@ -62,12 +62,14 @@ Wine и других посредников. Даёт тёмный русски�
 | Выбор модели из библиотеки, авто-поиск первого шарда | Тёмная русская тема, 4 вкладки |
 | Контекст 4K–1 048 576, потоки CPU, батч, параллельные запросы | Мониторинг: tok/s, prefill, MTP acceptance, RAM, VRAM, SSD, контекст |
 | PLE: авто / RAM / `--ple-direct` (SSD) | Логи сервера и движка в реальном времени |
-| BasinKV: hot-slab, cap, index, host KV | API Monitor: последние запросы, промпты и ответы |
-| Квантизация KV: `fp16`, `q8_0`, `q4_0`, `nvfp4` | Тест генерации прямо из интерфейса |
-| Cold LUT и 2-битный Cold LUT | Профили и резервные копии конфигов |
-| Кэш экспертов в RAM, резерв RAM/VRAM, пул VRAM | Итоговая команда запуска и `active.json` |
-| Профиль экспертов, MTP и окно, доп. аргументы | Запуск/остановка/перезапуск, kill tree, Job Object |
-| Совместимость с `--kv`/`--kv-resident` при BasinKV | Авто-рекомендации и пресеты по железу |
+| Контекст в RAM: BasinKV (hot-slab + история) или точный `--kv-resident` | API Monitor: последние запросы, промпты и ответы |
+| BasinKV: hot-slab, cap, index, host KV | Тест генерации: текст, картинка и вызов инструмента |
+| Квантизация KV: `fp16`, `q8_0`, `q4_0`, `nvfp4` | Зрение: `mmproj`, CPU/GPU-энкодер, картинки из интерфейса и API |
+| Cold LUT и 2-битный Cold LUT | Инструменты: OpenAI `tools` / function calling, демо `get_weather` |
+| Кэш экспертов в RAM, резерв RAM/VRAM, пул VRAM | Профили и резервные копии конфигов |
+| Профиль экспертов, MTP и окно, доп. аргументы | Итоговая команда запуска и `active.json` |
+| Совместимость с `--kv`/`--kv-resident` при BasinKV | Запуск/остановка/перезапуск, kill tree, Job Object |
+|  | Авто-рекомендации и пресеты по железу |
 
 ---
 
@@ -85,6 +87,12 @@ Wine и других посредников. Даёт тёмный русски�
 </table>
 
 <p align="center">
+  <a href="docs/screenshots/windows-vision.png"><img src="docs/screenshots/windows-vision.png" width="86%" alt="Windows: контекст в RAM, зрение и инструменты"></a>
+</p>
+
+<p align="center"><sub>Windows: контекст в RAM, чтение картинок и тест инструментов</sub></p>
+
+<p align="center">
   <a href="docs/screenshots/webui-monitor.jpg"><img src="docs/screenshots/webui-monitor.jpg" width="72%" alt="Веб-лаунчер: мониторинг"></a>
 </p>
 
@@ -98,9 +106,9 @@ Wine и других посредников. Даёт тёмный русски�
 
 | ОС | Пакет | Установка |
 |---|---|---|
-| **Windows 10/11 x64** | [`PolyStrata-Launcher-1.0.1-win-x64.zip`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.1/PolyStrata-Launcher-1.0.1-win-x64.zip) | распаковать → `installer\windows\install.cmd` |
-| **Linux x86_64** | [`PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.1/PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz) | `tar -xzf …` → `bash installer/linux/install.sh` |
-| Контрольные суммы | [`SHA256SUMS.txt`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.1/SHA256SUMS.txt) | `sha256sum -c` / `Get-FileHash` |
+| **Windows 10/11 x64** | [`PolyStrata-Launcher-1.0.2-win-x64.zip`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.2/PolyStrata-Launcher-1.0.2-win-x64.zip) | распаковать → `installer\windows\install.cmd` |
+| **Linux x86_64** | [`PolyStrata-Launcher-1.0.2-linux-x86_64.tar.gz`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.2/PolyStrata-Launcher-1.0.2-linux-x86_64.tar.gz) | `tar -xzf …` → `bash installer/linux/install.sh` |
+| Контрольные суммы | [`SHA256SUMS.txt`](https://github.com/artz155/russiastratalaucher/releases/download/v1.0.2/SHA256SUMS.txt) | `sha256sum -c` / `Get-FileHash` |
 
 Установщики **не требуют прав администратора**, не скачивают модели заново и не меняют
 веса. Они находят PolyStrata и GGUF, создают `config/launcher.json`, ярлыки,
@@ -114,7 +122,7 @@ Wine и других посредников. Даёт тёмный русски�
 
 ### Windows
 
-1. Скачайте `PolyStrata-Launcher-1.0.1-win-x64.zip` и распакуйте.
+1. Скачайте `PolyStrata-Launcher-1.0.2-win-x64.zip` и распакуйте.
 2. Запустите `installer\windows\install.cmd`.
 3. Откройте ярлык **PolyStrata** на рабочем столе.
 4. «Проверить пути» → «Запустить». API: `http://127.0.0.1:8080/v1`.
@@ -122,8 +130,8 @@ Wine и других посредников. Даёт тёмный русски�
 ### Linux
 
 ```bash
-tar -xzf PolyStrata-Launcher-1.0.1-linux-x86_64.tar.gz
-cd PolyStrata-Launcher-1.0.1-linux-x86_64
+tar -xzf PolyStrata-Launcher-1.0.2-linux-x86_64.tar.gz
+cd PolyStrata-Launcher-1.0.2-linux-x86_64
 bash installer/linux/install.sh
 ```
 
@@ -226,9 +234,12 @@ python3 tools/hardware-advisor.py     # Linux / Windows
 |---|---|
 | Загрузка Qwen4-35B-A3B UD-Q4_K_M (2 шарда) | 11–22 с |
 | Генерация `/v1/chat/completions` | **14–20 ток/с**, MTP 55–70 % (RTX 4060 8 ГБ, i5-12400F, 32 ГБ) |
+| Контекст 512K в RAM | BasinKV: **15,2 ток/с**; точный `--kv-resident 1`: 7,2 ток/с |
+| Зрение (mmproj-BF16, CPU) | OK: картинка с текстом **POLYSTRATA** распознана; 16–25 с на первый кадр |
+| Вызов инструментов (`tools`) | OK: `finish_reason=tool_calls`, `get_weather({"city":"Moscow"})` |
 | Запуск/остановка/перезапуск | OK, процессы завершаются |
 | Windows-установщик и удаление | OK (тест в отдельной папке) |
-| Веб-лаунчер | OK с mock-движком: старт, метрики, логи, тест |
+| Веб-лаунчер | OK с реальной моделью и mock: старт, метрики, логи, тест, картинка, tools |
 | Linux-установщик | `bash -n` + сухой прогон в Git Bash; **полный прогон на Linux не выполнялся** |
 | GitHub Actions | сборка пакетов успешна |
 

@@ -212,7 +212,18 @@ static class SelfTest
         }
         finally
         {
-            if (runner != null) runner.Stop();
+            if (runner != null)
+            {
+                int pid = runner.Pid;
+                Thread stopper = new Thread(delegate () { try { runner.Stop(); } catch { } });
+                stopper.IsBackground = true;
+                stopper.Start();
+                if (!stopper.Join(15000) && pid > 0)
+                {
+                    report.AppendLine("Остановка не завершилась за 15 с — принудительное завершение.");
+                    ServerRunner.KillTree(pid, true);
+                }
+            }
             Thread.Sleep(1500);
             ServerRunner.KillStrayEngine();
         }
